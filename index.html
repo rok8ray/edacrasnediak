@@ -1,0 +1,2874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kaiden's Arcade</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Bebas_Neue&display=swap" rel="stylesheet">
+    
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, increment, collection, query, where, getDocs, onSnapshot, orderBy, addDoc, serverTimestamp, updateDoc, arrayUnion, arrayRemove, deleteField, deleteDoc, limit, startAt, endAt } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const CONFIG = {
+            coverBase: "https://cdn.jsdelivr.net/gh/gn-math/covers@main",
+            htmlBase: "https://cdn.jsdelivr.net/gh/gn-math/html@main",
+            dbUrl: "https://raw.githubusercontent.com/dahahe1/m/main/zones.json"
+        };
+
+        const SOUNDS = {
+            trophy: new Audio("https://files.catbox.moe/hxijhq.mp3"),
+            notification: new Audio("https://files.catbox.moe/t9potw.mp3"),
+            leave: new Audio("https://files.catbox.moe/cpervz.mp3"),
+            accept: new Audio("https://files.catbox.moe/9swo1w.mp3"),
+            message: new Audio("https://files.catbox.moe/f2dr4m.mp3"),
+            logout: new Audio("https://files.catbox.moe/0s1w3o.mp3"),
+            login: new Audio("https://files.catbox.moe/bzval3.mp3"),
+            startup: new Audio("https://files.catbox.moe/grh55w.mp3"),
+            click: new Audio("https://files.catbox.moe/ccftor.wav"),
+            bgm: new Audio("https://files.catbox.moe/wpcbqy.mp3")
+        };
+        
+        SOUNDS.bgm.loop = true;
+        SOUNDS.bgm.volume = 0.3;
+
+      let ONLINE_AVATARS = [
+    "https://acidmods.com/forum/proxy.php?request=http%3A%2F%2Fstatic-resource.np.community.playstation.net%2Favatar_m%2FWWS_J%2FJ0003_m.png&hash=e1ebb6e706c128eb45589cc83875a61ce5d95ea6",
+    "https://acidmods.com/forum/proxy.php?request=http%3A%2F%2Fstatic-resource.np.community.playstation.net%2Favatar_m%2FWWS_J%2FJ0004_m.png&hash=c7d14acafd1628308774239fda944bc68e05de2e",
+    "https://acidmods.com/forum/proxy.php?request=http%3A%2F%2Fstatic-resource.np.community.playstation.net%2Favatar_m%2F3RD%2F30000_m.png&hash=916e70c60f455c62f987a90aa2eae109babfb41e",
+    "https://acidmods.com/forum/proxy.php?request=http%3A%2F%2Fstatic-resource.np.community.playstation.net%2Favatar_m%2F3RD%2F30004_m.png&hash=924fedfa9920e99493723699211bee155a95bec4",
+    "https://acidmods.com/forum/proxy.php?request=http%3A%2F%2Fstatic-resource.np.community.playstation.net%2Favatar_m%2F3RD%2F30003_m.png&hash=099f93d919303a138fb3f69b4d8751248817bf40",
+    "https://acidmods.com/forum/proxy.php?request=http%3A%2F%2Fstatic-resource.np.community.playstation.net%2Favatar_m%2FWWS_J%2FJ0017_m.png&hash=956c97ad4a8ea0ddb3a46814df018a8adc97ce90",
+    "https://acidmods.com/forum/proxy.php?request=http%3A%2F%2Fstatic-resource.np.community.playstation.net%2Favatar_m%2FWWS_J%2FJ0015_m.png&hash=8467164377959bf177ed524b298f610863ebc8d4",
+    "https://acidmods.com/forum/proxy.php?request=http%3A%2F%2Fstatic-resource.np.community.playstation.net%2Favatar_m%2FWWS_J%2FJ0016_m.png&hash=13085a015d8a1e3c89094cb67a9b612f62b49e00",
+    "https://acidmods.com/forum/proxy.php?request=http%3A%2F%2Fstatic-resource.np.community.playstation.net%2Favatar_m%2F3RD%2F30009_m.png&hash=44895fc69868830b356a8e845d8512d68d41fa1c",
+    "https://acidmods.com/forum/proxy.php?request=http%3A%2F%2Fstatic-resource.np.community.playstation.net%2Favatar_m%2FWWS_J%2FJ0007_m.png&hash=c60a120eb196b92e59a49a004ff83e13e2fff9a6",
+    "https://acidmods.com/forum/proxy.php?request=http%3A%2F%2Fstatic-resource.np.community.playstation.net%2Favatar_m%2FWWS_J%2FJ0008_m.png&hash=e326b72e2da562fe9fe19c86a1a240b22026c083",
+    "https://acidmods.com/forum/proxy.php?request=http%3A%2F%2Fstatic-resource.np.community.playstation.net%2Favatar_m%2FWWS_J%2FJ0039_m.png&hash=de103b78b4d1b2c988f6de8d2b8529ebd9ff4e9c",
+    "https://acidmods.com/forum/proxy.php?request=http%3A%2F%2Fstatic-resource.np.community.playstation.net%2Favatar_m%2FWWS_J%2FJ0040_m.png&hash=0b84a6829822ac1cf380734e2afc69753576dbb2",
+    "https://acidmods.com/forum/proxy.php?request=http%3A%2F%2Fstatic-resource.np.community.playstation.net%2Favatar_m%2FWWS_J%2FJ0038_m.png&hash=c2be288a244dfff870de3c0a6cddd469cf33d4ea",
+    "https://acidmods.com/forum/proxy.php?request=http%3A%2F%2Fstatic-resource.np.community.playstation.net%2Favatar_m%2FWWS_J%2FJ0037_m.png&hash=72242655fb7116344565e9c9fe91e2db520a4c0b",
+    "https://acidmods.com/forum/proxy.php?request=http%3A%2F%2Fstatic-resource.np.community.playstation.net%2Favatar_m%2FWWS_J%2FJ0036_m.png&hash=2f0f7431349b2a874d9a090397829fab183165cc",
+    "https://i.postimg.cc/SKXNSW-cb/idmage.png",
+    "https://i.postimg.cc/GpBhLkvr/image.png",
+    "https://i.postimg.cc/g0wkzv3W/mario.png",
+    "https://i.postimg.cc/DzWyvq1n/sack.png",
+    "https://i.postimg.cc/XNKNYNBY/12169915868.png",
+    "https://i.postimg.cc/zDwDGDHf/9641073462.png",
+    "https://i.postimg.cc/xjGj1jN0/image.jpg",
+
+    "https://i.postimg.cc/BnjGHJbM/20002.png",
+    "https://i.postimg.cc/L8JMLm53/20002-(2).png",
+    "https://i.postimg.cc/7Z5y0qhK/20005.png",
+    "https://i.postimg.cc/htXqTKv9/20006.png",
+    "https://i.postimg.cc/6p8NnBqL/2000c.png",
+    "https://i.postimg.cc/FHYQ3hzx/21016.png",
+    "https://i.postimg.cc/Z5WhpJnc/21019.png",
+    "https://i.postimg.cc/P5CkYdJy/21020.png",
+    "https://i.postimg.cc/bwZjkqrV/26893ff7fe34a56b5d3181d683974ce4b38439e6-full.jpg",
+    "https://i.postimg.cc/Z5WhpJnD/6f982210fe9a377fdb74d9a836e4d670f0fd68fc-full.jpg",
+    "https://i.postimg.cc/BnRfCRPM/72789abfbdf55ae8e229c9782c871d8a90bb783b-full.jpg",
+    "https://i.postimg.cc/wj1dL9Mr/7ae537b6b7b7b09e68f52e76cdb8f0727f5cb270-full.jpg",
+    "https://i.postimg.cc/52XMLfyG/d956bc4013e234d687e01e910297bd80cde68345-full.jpg",
+    "https://i.postimg.cc/pL3MB35B/b3c041f3eb316e0edf16e6ba36f426b433e16cee-full.jpg"
+];
+
+        let LOCAL_AVATARS = [];
+        for(let i = 1; i <= 30; i++) {
+            LOCAL_AVATARS.push(`pfps/${i}.png`);
+            LOCAL_AVATARS.push(`pfps/${i}.jpg`);
+        }
+
+        const AVATARS = [...ONLINE_AVATARS, ...LOCAL_AVATARS];
+
+        const CLOAK_PRESETS = [
+            { name: "Home", icon: "https://ssl.gstatic.com/classroom/ic_product_classroom_144.png" },
+            { name: "Google Docs", icon: "https://ssl.gstatic.com/docs/documents/images/kix-favicon-2023q4.ico" },
+            { name: "Google Drive", icon: "https://ssl.gstatic.com/docs/doclist/images/drive_2022q3_32dp.png" }
+        ];
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBnnNMaGk8SYze2DBVRwTUXIvRDPHPGW6g",
+            authDomain: "kaidens.firebaseapp.com",
+            projectId: "kaidens",
+            storageBucket: "kaidens.firebasestorage.app",
+            messagingSenderId: "73768160630",
+            appId: "1:737681190630:web:4b9bbb4a52db0e908cfe57",
+            measurementId: "G-QQ2JSZ4LVB"
+        };
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app';
+        
+        let auth, db, user = null;
+        let unsubscribeChat = null;
+        let unsubscribeParty = null;
+        let unsubscribePartyChat = null;
+        let localStream = null;
+        let unsubscribeProfile = null;
+        let unsubscribeInvites = null;
+        let unsubscribeChatNotifs = null;
+        let unsubscribeNews = null;
+        let commentListeners = {};
+        let isMuted = false;
+        let animationFrameId = null;
+        let peer = null;
+        let peerCalls = {};
+        let typingTimeout = null;
+        let processedNotifs = new Set();
+        let sessionStart = Date.now();
+        let heartbeatInterval = null;
+
+        window.startProfileListener = function(uid) {
+            if(unsubscribeProfile) unsubscribeProfile();
+            unsubscribeProfile = onSnapshot(doc(db, 'artifacts', appId, 'public', 'data', 'profiles', uid), (snap) => {
+                if(snap.exists()) {
+                    const data = snap.data();
+                    
+                    if (data.banned === true) {
+                        const bannedScreen = document.getElementById('banned-screen');
+                        if(bannedScreen) bannedScreen.classList.remove('hidden');
+                        
+                        if(window.app.currentPartyId) window.app.leaveParty();
+                        if(window.app.state === 'game') window.app.closeGame();
+                        if(window.app.state !== 'home') window.app.closeApp(window.app.state + '-screen');
+                    } else {
+                        const bannedScreen = document.getElementById('banned-screen');
+                        if(bannedScreen) bannedScreen.classList.add('hidden');
+                    }
+
+                    const nameEl = document.getElementById('user-name');
+                    const lvlEl = document.getElementById('user-level');
+                    const navAvatar = document.getElementById('nav-avatar-img');
+                    const loginAvatar = document.getElementById('login-avatar');
+                    const loginName = document.getElementById('login-name');
+
+                    const displayName = data.username || 'Guest';
+                    if(nameEl) nameEl.innerText = displayName;
+                    if(lvlEl) lvlEl.classList.remove('hidden');
+                    
+                    const avatarSrc = data.avatar || AVATARS[0];
+                    if(navAvatar) navAvatar.src = avatarSrc;
+                    if(loginAvatar) loginAvatar.src = avatarSrc;
+                    if(loginName) loginName.innerText = displayName;
+                }
+            });
+            
+            if(unsubscribeInvites) unsubscribeInvites();
+            const q = query(collection(db, 'artifacts', appId, 'public', 'data', 'invites'), where('to', '==', uid));
+            unsubscribeInvites = onSnapshot(q, (snap) => {
+                if(snap.metadata.hasPendingWrites) return; 
+                snap.docChanges().forEach((change) => {
+                    if (change.type === "added") {
+                        const data = change.doc.data();
+                        const notifId = `invite_${change.doc.id}`;
+                        if (processedNotifs.has(notifId)) return;
+                        
+                        if (data.timestamp && (Date.now() - data.timestamp.toMillis() < 60000)) {
+                            processedNotifs.add(notifId);
+                            window.app.showPS4Notification('invite', data.fromName, 'Invited you to a party', () => {
+                                window.app.openSocial();
+                                window.app.switchSocialTab('party');
+                            });
+                        }
+                    }
+                });
+            });
+
+            if(unsubscribeChatNotifs) unsubscribeChatNotifs();
+            const qChat = query(collection(db, 'artifacts', appId, 'public', 'data', 'social'), where('users', 'array-contains', uid));
+            unsubscribeChatNotifs = onSnapshot(qChat, (snap) => {
+                if(snap.metadata.hasPendingWrites) return;
+                
+                snap.docChanges().forEach(async (change) => {
+                    if (change.type === "modified") {
+                        const data = change.doc.data();
+                        if (data.lastMessage && data.lastSenderId && data.lastSenderId !== uid) {
+                            const uniqueMsgId = `msg_${change.doc.id}_${data.lastTimestamp ? data.lastTimestamp.toMillis() : 'now'}`;
+                            if (processedNotifs.has(uniqueMsgId)) return;
+
+                            const timeDiff = data.lastTimestamp ? (Date.now() - data.lastTimestamp.toMillis()) : 99999;
+                            if (timeDiff < 10000) {
+                                processedNotifs.add(uniqueMsgId);
+                                const senderSnap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'profiles', data.lastSenderId));
+                                const senderName = senderSnap.exists() ? senderSnap.data().username : 'Someone';
+                                
+                                window.app.showPS4Notification('message', senderName, data.lastMessage, () => {
+                                    window.app.openSocial();
+                                    setTimeout(() => {
+                                        window.app.switchSocialTab('friends');
+                                        window.app.openChat(change.doc.id, senderName);
+                                    }, 100);
+                                });
+                            }
+                        }
+                    }
+                });
+            });
+        };
+
+        window.startHeartbeat = function(uid) {
+            if(heartbeatInterval) clearInterval(heartbeatInterval);
+            const doHeartbeat = () => {
+                const ref = doc(db, 'artifacts', appId, 'public', 'data', 'profiles', uid);
+                setDoc(ref, { 
+                    lastSeen: serverTimestamp(),
+                    status: window.app.state === 'game' ? `Playing ${document.getElementById('active-game-name').innerText}` : 'Online'
+                }, { merge: true });
+            };
+            doHeartbeat();
+            heartbeatInterval = setInterval(doHeartbeat, 30000); 
+        };
+
+        if (firebaseConfig.apiKey) {
+            const app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+
+            onAuthStateChanged(auth, (u) => {
+                user = u;
+                window.currentUser = u;
+                const loginScreen = document.getElementById('login-screen');
+                const mainUI = document.getElementById('main-ui');
+                const loginGroup = document.querySelector('#login-screen .group');
+                const loginH2 = document.querySelector('#login-screen h2');
+
+                if (u) {
+                    window.startProfileListener(u.uid);
+                    window.startHeartbeat(u.uid);
+                    if(loginH2) loginH2.innerText = "Welcome Back";
+                    if(loginGroup) loginGroup.onclick = () => window.enterMainUI();
+                    
+                    if(!peer) {
+                        peer = new Peer(u.uid);
+                        peer.on('call', (call) => {
+                            navigator.mediaDevices.getUserMedia({audio: true}).then((stream) => {
+                                call.answer(stream);
+                                call.on('stream', (remoteStream) => {
+                                    playRemoteStream(remoteStream);
+                                });
+                                peerCalls[call.peer] = call;
+                            }).catch(err => console.error('Failed to get local stream', err));
+                        });
+                    }
+
+                    if(mainUI) mainUI.classList.add('hidden');
+                    if(loginScreen) loginScreen.classList.remove('hidden'); 
+                } else {
+                    if(heartbeatInterval) clearInterval(heartbeatInterval);
+                    if(peer) { peer.destroy(); peer = null; }
+                    if(loginScreen) loginScreen.classList.remove('hidden');
+                    if(mainUI) mainUI.classList.add('hidden');
+                    if(loginH2) loginH2.innerText = "Welcome to Kaiden's Arcade";
+                    const logName = document.getElementById('login-name');
+                    if(logName) logName.innerText = "New User";
+                    const logAv = document.getElementById('login-avatar');
+                    if(logAv) logAv.src = AVATARS[0];
+                    if(loginGroup) loginGroup.onclick = () => window.toggleAuthModal();
+                    if(unsubscribeProfile) unsubscribeProfile();
+                    if(unsubscribeInvites) unsubscribeInvites();
+                }
+            });
+        }
+
+        function playRemoteStream(stream) {
+            const audio = document.createElement('audio');
+            audio.srcObject = stream;
+            audio.play();
+        }
+
+        window.enterMainUI = () => {
+            window.app.playSound('login');
+            window.app.unlockAudio(); 
+            const loginScreen = document.getElementById('login-screen');
+            const mainUI = document.getElementById('main-ui');
+            loginScreen.classList.add('opacity-0');
+            
+            setTimeout(() => {
+                loginScreen.classList.add('hidden');
+                mainUI.classList.remove('hidden');
+                
+                setTimeout(() => {
+                    mainUI.classList.remove('opacity-0');
+                    window.app.state = 'home';
+                    window.focus(); 
+                    window.app.renderHome();
+                }, 100); 
+            }, 500);
+        };
+
+        window.app = {
+            state: 'boot',
+            games: [],
+            genres: [],
+            selectedGenre: 'All',
+            homeItems: [
+                { id: 'store', type: 'app', title: 'Game Store', icon: 'fa-shopping-bag', color: '#00439c', desc: 'Browse the arcade' },
+                { id: 'cinema', type: 'app', title: 'Cinema', icon: 'fa-film', color: '#E50914', desc: 'Movies & TV' },
+                { id: 'social', type: 'app', title: 'Social Hub', icon: 'fa-users', color: '#006FCD', desc: 'Groups & Chat' },
+                { id: 'news', type: 'app', title: 'Reids News', icon: 'fa-newspaper', color: '#C8102E', desc: 'Latest Updates' },
+                { id: 'trophies', type: 'app', title: 'Achievements', icon: 'fa-trophy', color: '#daa520', desc: 'Your Collection' },
+                { id: 'settings', type: 'app', title: 'Settings', icon: 'fa-toolbox', color: '#222', desc: 'System configuration' }
+            ],
+            homeIndex: 0,
+            storeIndex: 0,
+            settingsIndex: 0,
+            settingsOptions: [
+                { id: 'account', label: 'Account Management', action: 'toggleAuth' },
+                { id: 'profile', label: 'Edit Profile Avatar', action: 'editProfile' },
+                { id: 'cloak', label: 'Tab Cloaker', action: 'toggleCloak' },
+                { id: 'bg', label: 'Toggle Background Animation', action: 'toggleBg' },
+                { id: 'credits', label: 'About Kaiden\'s Arcade', action: 'showAbout' }
+            ],
+            socialTab: 'friends',
+            currentPartyId: null,
+            lastChatPartyId: null,
+            sessionChatStart: null,
+            cinemaApiKey: null,
+            lastPartyMembers: [],
+            lastLeaderId: null,
+            partyCheckInterval: null,
+            
+            cinemaContent: {
+                movies: [278, 238, 240, 680, 550, 807, 1124, 27205, 157336, 872585, 603, 37165, 13, 98, 597, 424, 497, 857, 244786, 496243, 313369, 37799, 398978, 389, 120, 121, 122, 671, 672, 673, 674, 675, 767, 12444, 12445, 19995, 76600, 438631, 693134, 140607, 181808, 181812, 1891, 105, 335984, 76341, 667538, 848326, 617126, 10196, 1771, 24428, 99861, 118340, 283995, 284052, 559, 315635, 429617, 497698, 299536, 299534, 634649, 505642, 453395, 155, 49026, 475557, 1061474, 207703, 603692, 615457, 1007734, 545609, 575264, 361743, 1271, 677179, 949, 24, 500, 274, 1359, 670, 6977, 385687, 168259, 346364, 646385, 756999, 1197137, 536554, 1071585, 507089, 23827, 1078605, 345940, 615656, 9532, 9358, 9286, 19912, 55779, 574475, 948, 11281, 10676, 11357, 11361, 10987, 11675, 11442, 2082, 24150, 424139, 610253, 616820, 8467, 100042, 4247, 4248, 4256, 4257, 4258, 38365, 109418, 33217, 60307, 82650, 417830, 774741, 897192, 1123093, 76492, 159824, 400155, 585083, 9502, 49444, 140300, 1011985, 11836, 228165, 1104845, 12, 127380, 629542, 1175942, 502356, 150540, 277834, 1241982, 354912, 269149, 328111, 137106, 1022787, 227973, 268531, 14836, 129, 378064, 116149, 77174, 346698, 310, 3049, 12133, 8363, 120467, 194, 515001, 14574, 598, 1417, 619264, 1125510, 950387, 10588, 1311031, 803796],
+                tv: [1399, 100088, 1402, 66732, 87108, 87739, 65494, 1396, 60059, 1398, 1438, 1405, 131927, 219937, 259909, 46648, 60622, 60574, 63351, 71694, 1409, 71446, 42009, 106379, 4087, 1920, 4607, 93405, 110316, 655, 76479, 71912, 75006, 84958, 82856, 92749, 110492, 60708, 1412, 60735, 77169, 2316, 1668, 1400, 8592, 1418, 3452, 4589, 2004, 1422, 71728, 252, 34307, 285552, 59186, 1408, 71712, 1429, 46260, 31910, 37854, 12971, 46298, 114410, 13916, 95557, 105248, 2190, 60625, 456, 1434, 1433, 615, 251, 126506, 387, 40075, 15260, 31132, 37606, 63401, 32726, 68073, 35094, 26732, 119051]
+            },
+            
+            async init() {
+                this.loadLocalGames();
+                this.setupClock();
+                this.setupInput(); 
+                
+                window.addEventListener('beforeunload', () => {
+                    if (this.currentPartyId) {
+                        this.leaveParty(false);
+                    }
+                });
+
+                await this.fetchGames();
+                this.renderHome(); 
+                
+                setTimeout(() => {
+                    this.playSound('startup');
+                    const boot = document.getElementById('boot-screen');
+                    if(boot) boot.classList.add('opacity-0');
+                    setTimeout(() => {
+                        if(boot) boot.classList.add('hidden');
+                        const login = document.getElementById('login-screen');
+                        if (!user && login) login.classList.remove('hidden');
+                    }, 2000);
+                }, 1000);
+            },
+
+            setupInput() {
+                window.addEventListener('keydown', (e) => {
+                    if (e.target.tagName === 'INPUT') {
+                        if (e.key === 'Escape') e.target.blur();
+                        return;
+                    }
+
+                    const key = e.key;
+                    if (document.getElementById('auth-modal').classList.contains('flex')) { if(key === 'Escape') toggleAuthModal(); return; } 
+                    if (document.getElementById('about-modal').classList.contains('flex')) { if(key === 'Escape') toggleAbout(); return; }
+                    if (document.getElementById('profile-modal').classList.contains('flex')) { if(key === 'Escape') { document.getElementById('profile-modal').classList.add('hidden'); document.getElementById('profile-modal').classList.remove('flex'); } return; }
+                    if (document.getElementById('cloak-modal').classList.contains('flex')) { if(key === 'Escape') toggleCloakModal(); return; }
+                    if (document.getElementById('create-party-modal').classList.contains('flex')) { if(key === 'Escape') window.app.hideCreateParty(); return; }
+                    if (document.getElementById('invite-modal').classList.contains('flex')) { if(key === 'Escape') { document.getElementById('invite-modal').classList.add('hidden'); document.getElementById('invite-modal').classList.remove('flex'); } return; }
+
+                    if (this.state === 'home') {
+                        if (key === 'ArrowRight') {
+                            if (this.homeIndex < this.homeItems.length - 1) { this.homeIndex++; this.playSound('click'); this.renderHome(); }
+                        } else if (key === 'ArrowLeft') {
+                            if (this.homeIndex > 0) { this.homeIndex--; this.playSound('click'); this.renderHome(); }
+                        } else if (key === 'Enter') { this.launchSelection(); }
+                    } 
+                    else if (this.state === 'store') { if (key === 'Escape') this.closeApp('store-screen'); }
+                    else if (this.state === 'cinema') { if (key === 'Escape') this.closeApp('cinema-screen'); }
+                    else if (this.state === 'settings') { if (key === 'Escape') this.closeApp('settings-screen'); }
+                    else if (this.state === 'social') { if (key === 'Escape') this.closeApp('social-screen'); }
+                    else if (this.state === 'news') { if (key === 'Escape') this.closeApp('news-screen'); }
+                    else if (this.state === 'trophies') { if (key === 'Escape') this.closeApp('trophies-screen'); }
+                    else if (this.state === 'game') { if (key === 'Escape') this.closeGame(); }
+                });
+                
+                const searchInput = document.getElementById('store-search-input');
+                if(searchInput) {
+                    searchInput.addEventListener('input', () => this.renderStore());
+                }
+                
+                const cinemaSearch = document.getElementById('cinema-search-input');
+                if(cinemaSearch) {
+                    cinemaSearch.addEventListener('keydown', (e) => {
+                        if(e.key === 'Enter') this.searchCinema();
+                    });
+                }
+                
+                const socialSearch = document.getElementById('social-search-input');
+                if(socialSearch) {
+                    socialSearch.addEventListener('input', () => window.performUserSearch());
+                }
+            },
+
+            playSound(key) {
+                if(SOUNDS[key]) {
+                    SOUNDS[key].currentTime = 0;
+                    SOUNDS[key].play().catch(e => {});
+                }
+            },
+
+            unlockAudio() {
+                SOUNDS.bgm.play().catch(e => {});
+            },
+
+            loadLocalGames() {
+                try {
+                    const saved = localStorage.getItem('kaidens_arcade_installed');
+                    if (saved) {
+                        const parsed = JSON.parse(saved);
+                        parsed.forEach(game => {
+                            if (!this.homeItems.find(i => i.id === game.id)) {
+                                this.homeItems.splice(1, 0, game);
+                            }
+                        });
+                    }
+                } catch (e) { console.error(e); }
+            },
+
+            saveLocalGames() {
+                const gamesToSave = this.homeItems.filter(item => item.type === 'game');
+                localStorage.setItem('kaidens_arcade_installed', JSON.stringify(gamesToSave));
+            },
+
+            setupClock() {
+                const update = () => {
+                    const d = new Date();
+                    const el = document.getElementById('clock');
+                    if(el) el.innerText = d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                };
+                setInterval(update, 1000);
+                update();
+            },
+
+            async fetchGames() {
+                try {
+                    const res = await fetch(CONFIG.dbUrl);
+                    if (!res.ok) throw new Error("Failed to fetch games config");
+                    const data = await res.json();
+                    this.games = data.map(g => ({
+                        ...g,
+                        fullCover: g.cover.replace('{COVER_URL}', CONFIG.coverBase),
+                        fullUrl: g.url.replace('{HTML_URL}', CONFIG.htmlBase)
+                    }));
+                    const gSet = new Set(this.games.map(g => g.genre));
+                    this.genres = ['All', ...Array.from(gSet).filter(g => g)];
+                    
+                    if (typeof this.renderStore === 'function') {
+                         this.renderStore();
+                    }
+                } catch(e) { 
+                    console.error("Game Fetch Error:", e);
+                    const grid = document.getElementById('store-grid');
+                    const loader = document.getElementById('store-loader');
+                    if(loader) loader.classList.add('hidden');
+                    if(grid) grid.innerHTML = '<div class="text-red-500 col-span-full text-center py-20">Network Error: Could not load game library.<br>Please try again later.</div>';
+                }
+            },
+
+            renderStore() {
+                const grid = document.getElementById('store-grid');
+                const genreList = document.getElementById('genre-list');
+                const heroSection = document.getElementById('store-hero');
+                if(!grid || !genreList || !heroSection) return;
+                
+                genreList.innerHTML = '';
+                const allBtn = document.createElement('div');
+                allBtn.className = `p-3 rounded-full cursor-pointer text-sm mb-2 transition-all font-bold ${this.selectedGenre === 'All' ? 'bg-blue-600 text-white shadow-lg' : 'text-gray-400 hover:bg-white/10'}`;
+                allBtn.innerText = "All Games";
+                allBtn.onclick = () => { this.selectedGenre = 'All'; this.renderStore(); };
+                genreList.appendChild(allBtn);
+
+                this.genres.forEach(g => {
+                    const li = document.createElement('div');
+                    li.className = `p-3 rounded-full cursor-pointer text-sm mb-2 transition-all font-bold ${this.selectedGenre === g ? 'bg-blue-600 text-white shadow-lg' : 'text-gray-400 hover:bg-white/10'}`;
+                    li.innerText = g;
+                    li.onclick = () => { this.selectedGenre = g; this.renderStore(); }
+                    genreList.appendChild(li);
+                });
+
+                const searchTerm = document.getElementById('store-search-input').value.toLowerCase();
+                const filtered = this.games.filter(g => {
+                    const matchesGenre = this.selectedGenre === 'All' || g.genre === this.selectedGenre;
+                    const matchesSearch = g.name.toLowerCase().includes(searchTerm);
+                    return matchesGenre && matchesSearch;
+                });
+                
+                if (this.selectedGenre === 'All' && !searchTerm && this.games.length > 0) {
+                     const featured = this.games[Math.floor(Math.random() * this.games.length)];
+                     heroSection.classList.remove('hidden');
+                     heroSection.innerHTML = `
+                        <div class="relative h-[400px] w-full rounded-2xl overflow-hidden shadow-2xl group cursor-pointer border border-white/10" onclick="window.app.installGame({id:${featured.id}})">
+                            <img src="${featured.fullCover}" class="w-full h-full object-cover opacity-60 group-hover:opacity-80 transition duration-700 transform group-hover:scale-105">
+                            <div class="absolute inset-0 bg-gradient-to-t from-[#000c1d] via-transparent to-transparent"></div>
+                            <div class="absolute bottom-10 left-10 max-w-xl">
+                                <span class="bg-blue-600 text-white text-xs font-bold px-3 py-1 rounded uppercase tracking-widest mb-2 inline-block shadow">Featured</span>
+                                <h1 class="text-6xl font-black text-white mb-4 drop-shadow-lg leading-tight">${featured.name}</h1>
+                                <p class="text-gray-300 text-lg mb-6 line-clamp-2">${featured.genre} • By ${featured.author}</p>
+                                <button class="bg-white text-black px-8 py-3 rounded-full font-bold hover:scale-105 transition shadow-xl">Play Now</button>
+                            </div>
+                        </div>
+                        <div class="text-xl font-light text-white mt-8 mb-4 flex items-center gap-2"><i class="fas fa-fire text-orange-500"></i> Trending Now</div>
+                     `;
+                } else {
+                    heroSection.classList.add('hidden');
+                }
+
+                grid.innerHTML = '';
+                document.getElementById('store-loader').classList.add('hidden');
+                
+                if(filtered.length === 0) {
+                     grid.innerHTML = '<div class="col-span-full text-center text-gray-500 text-xl py-20">No games found matching your criteria.</div>';
+                     return;
+                }
+
+                filtered.forEach((game, idx) => {
+                    const el = document.createElement('div');
+                    el.className = `group cursor-pointer bg-white/5 rounded-xl overflow-hidden border border-white/5 hover:border-blue-500/50 hover:bg-white/10 transition-all duration-300 shadow-lg hover:shadow-blue-900/20 hover:-translate-y-1 relative`;
+                    el.innerHTML = `
+                        <div class="h-48 w-full overflow-hidden relative">
+                            <img src="${game.fullCover}" class="w-full h-full object-cover transition duration-500 group-hover:scale-110" onerror="this.src='https://placehold.co/200x300?text=Game'">
+                            <div class="absolute top-2 right-2 bg-black/60 backdrop-blur text-xs font-bold px-2 py-1 rounded text-white">${game.genre || 'Arcade'}</div>
+                        </div>
+                        <div class="p-4">
+                            <div class="font-bold text-lg text-white truncate mb-1 group-hover:text-blue-400 transition">${game.name}</div>
+                            <div class="text-xs text-gray-400 truncate">${game.author}</div>
+                            <div class="mt-4 flex justify-between items-center">
+                                <span class="text-xs text-green-400 font-bold uppercase">Free</span>
+                                <i class="fas fa-download text-white/50 group-hover:text-white transition"></i>
+                            </div>
+                        </div>
+                    `;
+                    el.onclick = () => { this.storeIndex = idx; this.playSound('click'); this.renderStore(); this.installGame(game); };
+                    grid.appendChild(el);
+                });
+            },
+
+            renderHome() {
+                const row = document.getElementById('home-row');
+                if(!row) return;
+                row.innerHTML = '';
+                
+                this.homeItems.forEach((item, idx) => {
+                    const isActive = idx === this.homeIndex;
+                    const el = document.createElement('div');
+                    el.className = `tile ${isActive ? 'active' : ''}`;
+                    if (!isActive) {
+                        const scale = Math.max(0.7, 1 - 0.15 * Math.abs(idx - this.homeIndex));
+                        const opacity = Math.max(0.4, 1 - 0.3 * Math.abs(idx - this.homeIndex));
+                        el.style.transform = `scale(${scale})`;
+                        el.style.opacity = opacity;
+                        el.style.zIndex = 10 - Math.abs(idx - this.homeIndex); 
+                    } else {
+                        el.style.transform = `scale(1.15)`;
+                        el.style.opacity = 1;
+                        el.style.zIndex = 20;
+                    }
+
+                    if(item.type === 'app') {
+                        el.style.backgroundColor = item.color;
+                        el.innerHTML = `
+                            <i class="fas ${item.icon} text-5xl text-white drop-shadow-md z-10"></i>
+                            <div class="tile-reflection"></div>
+                            <div class="tile-label-container">
+                                <div class="tile-label">${item.title}</div>
+                                <div class="tile-status">Start</div>
+                            </div>
+                        `;
+                    } else {
+                        el.innerHTML = `
+                            <img src="${item.fullCover}" alt="${item.name}" class="z-10">
+                            <div class="tile-reflection"></div>
+                            <div class="tile-label-container">
+                                <div class="tile-label">${item.name}</div>
+                                <div class="tile-status">Resume</div>
+                            </div>
+                        `;
+                    }
+                    el.onclick = () => {
+                         this.homeIndex = idx;
+                         this.playSound('click');
+                         this.renderHome();
+                         this.launchSelection();
+                    };
+                    row.appendChild(el);
+                });
+
+                const current = this.homeItems[this.homeIndex];
+                document.getElementById('shelf-title').innerText = current.title || current.name;
+                document.getElementById('shelf-desc').innerText = current.desc || current.genre || "Application";
+                
+                const tileStride = 230; 
+                const activeAnchorPoint = 200; 
+                const tileCenter = 100;
+                const targetTileCenterPos = (this.homeIndex * tileStride) + 10 + tileCenter;
+                const offset = activeAnchorPoint - targetTileCenterPos;
+                row.style.transform = `translateX(${offset}px)`;
+            },
+
+            launchSelection() {
+                const item = this.homeItems[this.homeIndex];
+                this.playSound('click');
+                if (item.id === 'store') this.openApp('store-screen');
+                else if (item.id === 'cinema') this.openCinema();
+                else if (item.id === 'settings') this.openApp('settings-screen');
+                else if (item.id === 'social') this.openSocial();
+                else if (item.id === 'news') this.openNews();
+                else if (item.id === 'trophies') this.openTrophies();
+                else if (item.type === 'game') this.launchGame(item);
+            },
+
+            openApp(screenId) {
+                this.state = screenId.split('-')[0]; 
+                document.getElementById(screenId).classList.add('visible');
+                if(this.state === 'store') this.renderStore();
+                if(this.state === 'settings') this.renderSettings();
+            },
+            
+            async openCinema() {
+                SOUNDS.bgm.pause(); 
+                this.state = 'cinema';
+                document.getElementById('cinema-screen').classList.add('visible');
+                
+                const container = document.getElementById('cinema-rows');
+                if(container) container.innerHTML = '<div class="text-center mt-20 text-gray-500"><i class="fas fa-circle-notch fa-spin text-4xl mb-4"></i><br>Loading Cinema Library...</div>';
+                
+                if (!this.cinemaApiKey) {
+                    try {
+                        const res = await fetch('./YnJpZGdlYWRkaXRpb25mb290YmFsbGNyZWFtcGFyZW50bG9vc2V0YWlsc3RyaWtlZWE/b2xkZXN0bmV3c2xvd29wcG9zaXRldGFua2Rpc2Vhc2VzaHV0cmFuZ2VlZHVjYXRpb24.json');
+                        if(res.ok) {
+                            const data = await res.json();
+                            const candidates = ['api_key','key','tmdb_api_key','TMDB_API_KEY','apiKey','v3_api_key'];
+                            for (const k of candidates) if (data[k]) this.cinemaApiKey = data[k];
+                            if(!this.cinemaApiKey) {
+                                const values = Object.values(data).filter(v => typeof v === 'string' && v.trim());
+                                if (values.length === 1) this.cinemaApiKey = values[0];
+                            }
+                        }
+                    } catch(e) { 
+                        console.error('Cinema API Key Error', e); 
+                    }
+                }
+
+                if(this.cinemaApiKey) {
+                    await this.renderCinemaLibrary();
+                } else {
+                     document.getElementById('cinema-hero-title').innerText = "Service Unavailable";
+                     document.getElementById('cinema-hero-desc').innerText = "Unable to connect to the content server. The API key configuration is missing or invalid.";
+                     document.getElementById('cinema-hero-btn').style.display = 'none';
+                     if(container) container.innerHTML = '';
+                }
+            },
+
+            async fetchTMDB(endpoint) {
+                if(!this.cinemaApiKey) return null;
+                try {
+                    const res = await fetch(`https://api.themoviedb.org/3${endpoint}${endpoint.includes('?') ? '&' : '?'}api_key=${this.cinemaApiKey}`);
+                    if(!res.ok) return null;
+                    return await res.json();
+                } catch(e) { return null; }
+            },
+
+            async searchCinema() {
+                const query = document.getElementById('cinema-search-input').value;
+                if(!query) return;
+                
+                const container = document.getElementById('cinema-rows');
+                container.innerHTML = '<div class="text-center mt-10 text-gray-500">Searching...</div>';
+                
+                const data = await this.fetchTMDB(`/search/multi?query=${encodeURIComponent(query)}`);
+                container.innerHTML = '';
+                
+                if(data && data.results && data.results.length > 0) {
+                    const movies = data.results.filter(i => i.media_type === 'movie' && i.poster_path);
+                    const tv = data.results.filter(i => i.media_type === 'tv' && i.poster_path);
+                    
+                    if(movies.length > 0) {
+                        const row = document.createElement('div');
+                        row.className = "mb-8 pl-10";
+                        row.innerHTML = `<h3 class="text-white text-xl font-bold mb-4 font-['Bebas_Neue'] tracking-wide text-2xl drop-shadow-md">Movies Matching "${query}"</h3>`;
+                        const scroller = document.createElement('div');
+                        scroller.className = "flex overflow-x-auto space-x-4 pb-8 hide-scrollbar px-2";
+                        movies.forEach(item => this.createCinemaCard(item, 'movie', scroller));
+                        row.appendChild(scroller);
+                        container.appendChild(row);
+                    }
+                    
+                    if(tv.length > 0) {
+                        const row = document.createElement('div');
+                        row.className = "mb-8 pl-10";
+                        row.innerHTML = `<h3 class="text-white text-xl font-bold mb-4 font-['Bebas_Neue'] tracking-wide text-2xl drop-shadow-md">TV Shows Matching "${query}"</h3>`;
+                        const scroller = document.createElement('div');
+                        scroller.className = "flex overflow-x-auto space-x-4 pb-8 hide-scrollbar px-2";
+                        tv.forEach(item => this.createCinemaCard(item, 'tv', scroller));
+                        row.appendChild(scroller);
+                        container.appendChild(row);
+                    }
+                    
+                    if(movies.length === 0 && tv.length === 0) {
+                         container.innerHTML = '<div class="text-center mt-10 text-gray-500">No results found.</div>';
+                    }
+                } else {
+                    container.innerHTML = '<div class="text-center mt-10 text-gray-500">No results found.</div>';
+                }
+            },
+            
+            createCinemaCard(item, type, container) {
+                const card = document.createElement('div');
+                card.className = "flex-none w-48 relative transform transition duration-300 hover:scale-110 hover:z-50 cursor-pointer rounded-md overflow-hidden shadow-lg group";
+                card.innerHTML = `
+                    <img src="https://image.tmdb.org/t/p/w500${item.poster_path}" class="w-full h-72 object-cover">
+                    <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition flex items-center justify-center p-2 text-center">
+                        <span class="text-white font-bold text-sm">${item.title || item.name}</span>
+                    </div>
+                `;
+                card.onclick = () => this.openCinemaDetails(item, type);
+                container.appendChild(card);
+            },
+
+            async renderCinemaLibrary() {
+                const container = document.getElementById('cinema-rows');
+                container.innerHTML = ''; 
+
+                const heroId = this.cinemaContent.movies[0];
+                const heroData = await this.fetchTMDB(`/movie/${heroId}`);
+                
+                if(heroData) {
+                    document.getElementById('cinema-hero').style.backgroundImage = `url(https://image.tmdb.org/t/p/original${heroData.backdrop_path})`;
+                    document.getElementById('cinema-hero-title').innerText = heroData.title;
+                    document.getElementById('cinema-hero-desc').innerText = heroData.overview;
+                    document.getElementById('cinema-hero-btn').style.display = 'flex';
+                    document.getElementById('cinema-hero-btn').onclick = () => this.openCinemaDetails(heroData, 'movie');
+                }
+
+                await this.renderCustomRow('Curated Movies', this.cinemaContent.movies, 'movie');
+                await this.renderCustomRow('TV Shows', this.cinemaContent.tv, 'tv');
+            },
+
+            async renderCustomRow(title, ids, type) {
+                const container = document.getElementById('cinema-rows');
+                const row = document.createElement('div');
+                row.className = "mb-8 pl-10";
+                row.innerHTML = `<h3 class="text-white text-xl font-bold mb-4 font-['Bebas_Neue'] tracking-wide text-2xl drop-shadow-md">${title}</h3>`;
+                
+                const scroller = document.createElement('div');
+                scroller.className = "flex overflow-x-auto space-x-4 pb-8 hide-scrollbar px-2";
+                row.appendChild(scroller);
+                container.appendChild(row);
+
+                const batchSize = 5;
+                for (let i = 0; i < ids.length; i += batchSize) {
+                    const batch = ids.slice(i, i + batchSize);
+                    const promises = batch.map(id => this.fetchTMDB(`/${type}/${id}`));
+                    const results = await Promise.all(promises);
+                    
+                    results.forEach(item => {
+                        if(!item || !item.poster_path) return;
+                        this.createCinemaCard(item, type, scroller);
+                    });
+                }
+            },
+
+            async openCinemaDetails(item, type) {
+                const modal = document.getElementById('cinema-modal');
+                const backdrop = document.getElementById('cinema-modal-backdrop');
+                const title = document.getElementById('cinema-modal-title');
+                const desc = document.getElementById('cinema-modal-desc');
+                const playBtn = document.getElementById('cinema-play-btn');
+                const selector = document.getElementById('cinema-season-selector');
+                const epSelector = document.getElementById('cinema-episode-selector');
+                
+                modal.classList.remove('hidden');
+                backdrop.src = `https://image.tmdb.org/t/p/original${item.backdrop_path}`;
+                title.innerText = item.title || item.name;
+                desc.innerText = item.overview;
+                
+                if (type === 'tv') {
+                    document.getElementById('cinema-tv-controls').classList.remove('hidden');
+                    const details = await this.fetchTMDB(`/tv/${item.id}`);
+                    selector.innerHTML = '';
+                    
+                    if(details && details.seasons) {
+                        details.seasons.forEach(s => {
+                            if(s.season_number === 0) return;
+                            const opt = document.createElement('option');
+                            opt.value = s.season_number;
+                            opt.innerText = s.name;
+                            selector.appendChild(opt);
+                        });
+                    }
+                    
+                    const updateEpisodes = async () => {
+                        epSelector.innerHTML = '<option>Loading...</option>';
+                        const seasonNum = selector.value;
+                        const seasonData = await this.fetchTMDB(`/tv/${item.id}/season/${seasonNum}`);
+                        epSelector.innerHTML = '';
+                        if(seasonData && seasonData.episodes) {
+                            seasonData.episodes.forEach(e => {
+                                const opt = document.createElement('option');
+                                opt.value = e.episode_number;
+                                opt.innerText = `E${e.episode_number}: ${e.name}`;
+                                epSelector.appendChild(opt);
+                            });
+                        }
+                    };
+                    
+                    selector.onchange = updateEpisodes;
+                    if(selector.options.length > 0) {
+                        selector.selectedIndex = 0;
+                        await updateEpisodes();
+                    }
+                    
+                    playBtn.onclick = () => this.playCinemaMedia(item.id, 'tv', selector.value, epSelector.value);
+                } else {
+                    document.getElementById('cinema-tv-controls').classList.add('hidden');
+                    playBtn.onclick = () => this.playCinemaMedia(item.id, 'movie');
+                }
+            },
+            
+            closeCinemaModal() {
+                document.getElementById('cinema-modal').classList.add('hidden');
+            },
+
+            playCinemaMedia(id, type, season = 1, episode = 1) {
+                let url = '';
+                if(type === 'tv') {
+                    url = `https://vidlink.pro/tv/${id}/${season}/${episode}?primaryColor=690fb3&secondaryColor=a2a2a2&iconColor=eefdec&icons=vid&player=jw&title=true&poster=true&autoplay=true&nextbutton=true`;
+                } else {
+                    url = `https://vidlink.pro/movie/${id}?primaryColor=690fb3&secondaryColor=a2a2a2&iconColor=eefdec&icons=vid&player=jw&title=true&poster=true&autoplay=true&nextbutton=true`;
+                }
+                
+                window.open(url, '_blank');
+            },
+
+            closeApp(screenId) {
+                this.state = 'home';
+                document.getElementById(screenId).classList.remove('visible');
+                if(screenId === 'cinema-screen') this.unlockAudio(); 
+                if(unsubscribeNews) { unsubscribeNews(); unsubscribeNews = null; }
+                setTimeout(() => this.renderHome(), 50);
+            },
+
+            openSocial() {
+                if(!user) return toggleAuthModal();
+                this.state = 'social';
+                document.getElementById('social-screen').classList.add('visible');
+                this.switchSocialTab('friends');
+            },
+
+            switchSocialTab(tab) {
+                this.socialTab = tab;
+                document.querySelectorAll('.social-tab').forEach(t => {
+                    t.classList.remove('bg-blue-600', 'text-white', 'font-bold');
+                    t.classList.add('text-gray-400');
+                });
+                document.getElementById(`tab-${tab}`).classList.add('bg-blue-600', 'text-white', 'font-bold');
+                document.getElementById(`tab-${tab}`).classList.remove('text-gray-400');
+                
+                document.getElementById('social-friends-view').classList.add('hidden');
+                document.getElementById('social-search-view').classList.add('hidden');
+                document.getElementById('social-chat-view').classList.add('hidden');
+                document.getElementById('social-party-view').classList.add('hidden');
+
+                if (tab === 'friends') {
+                    document.getElementById('social-friends-view').classList.remove('hidden');
+                    this.loadFriends();
+                } else if (tab === 'search') {
+                    document.getElementById('social-search-view').classList.remove('hidden');
+                    window.performUserSearch();
+                } else if (tab === 'party') {
+                    document.getElementById('social-party-view').classList.remove('hidden');
+                    this.loadParty();
+                }
+            },
+
+            async loadFriends() {
+                const list = document.getElementById('friends-list');
+                list.innerHTML = '<div class="text-gray-500">Loading network...</div>';
+                
+                try {
+                    const q = query(collection(db, 'artifacts', appId, 'public', 'data', 'social'), where('users', 'array-contains', user.uid));
+                    const snap = await getDocs(q);
+                    
+                    list.innerHTML = '';
+                    if(snap.empty) {
+                        list.innerHTML = '<div class="text-gray-500">No connections found.</div>';
+                        return;
+                    }
+
+                    for (const d of snap.docs) {
+                        const data = d.data();
+                        const otherUid = data.users.find(u => u !== user.uid);
+                        const profileSnap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'profiles', otherUid));
+                        const otherProfile = profileSnap.exists() ? profileSnap.data() : { username: 'Unknown', avatar: AVATARS[0] };
+                        const avatarHtml = `<img src="${otherProfile.avatar || AVATARS[0]}" class="w-12 h-12 rounded-full border-2 border-white/20">`;
+
+                        const hasUnread = data.lastSenderId && data.lastSenderId !== user.uid && (!data.readBy || !data.readBy.includes(user.uid));
+
+                        let statusText = "Offline";
+                        let statusColor = "text-gray-500";
+                        if (otherProfile.lastSeen) {
+                            const diff = Date.now() - otherProfile.lastSeen.toMillis();
+                            if (diff < 120000) { 
+                                statusText = otherProfile.status || "Online";
+                                statusColor = "text-blue-400";
+                            }
+                        }
+
+                        const div = document.createElement('div');
+                        div.className = "bg-white/5 p-4 rounded-lg flex justify-between items-center mb-2 hover:bg-white/10 transition cursor-pointer relative";
+
+                        if (data.status === 'friend') {
+                            div.innerHTML = `
+                                <div class="flex items-center gap-4" onclick="window.showUserProfile('${otherUid}')">
+                                    <div class="relative">
+                                        ${avatarHtml}
+                                        ${hasUnread ? '<div class="absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full border-2 border-[#111] animate-pulse"></div>' : ''}
+                                    </div>
+                                    <div>
+                                        <div class="font-bold text-lg">${otherProfile.username}</div>
+                                        <div class="text-xs ${statusColor} font-bold uppercase tracking-wide">${statusText}</div>
+                                    </div>
+                                </div>
+                                <div class="flex gap-2">
+                                    <button onclick="window.app.openChat('${d.id}', '${otherProfile.username}')" class="bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider">Chat</button>
+                                    <button onclick="window.app.manageRelation('${d.id}', 'block')" class="bg-white/10 hover:bg-red-900/50 px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider">Block</button>
+                                </div>
+                            `;
+                        } else if (data.status === 'pending') {
+                            const isIncoming = data.requester !== user.uid;
+                            div.innerHTML = `
+                                <div class="flex items-center gap-4">
+                                    ${avatarHtml}
+                                    <div>
+                                        <div class="font-bold text-lg">${otherProfile.username}</div>
+                                        <div class="text-xs text-yellow-400 font-bold uppercase tracking-wide">${isIncoming ? 'Request Received' : 'Request Sent'}</div>
+                                    </div>
+                                </div>
+                                <div class="flex gap-2">
+                                    ${isIncoming ? `<button onclick="window.app.manageRelation('${d.id}', 'friend')" class="bg-green-600 hover:bg-green-500 px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider">Accept</button>` : ''}
+                                    <button onclick="window.app.manageRelation('${d.id}', 'delete')" class="bg-white/10 hover:bg-white/20 px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider">Cancel</button>
+                                </div>
+                            `;
+                        }
+                        list.appendChild(div);
+                    }
+                } catch(e) { console.error(e); }
+            },
+
+            async manageRelation(docId, action) {
+                const ref = doc(db, 'artifacts', appId, 'public', 'data', 'social', docId);
+                if (action === 'delete') await updateDoc(ref, { status: 'deleted', users: [] });
+                else if (action === 'block') await updateDoc(ref, { status: 'blocked', blocker: user.uid });
+                else if (action === 'friend') {
+                    await updateDoc(ref, { status: 'friend' });
+                    this.playSound('accept');
+                }
+                this.loadFriends();
+            },
+
+            async sendFriendRequest(targetUid) {
+                if(targetUid === user.uid) return;
+                const sorted = [user.uid, targetUid].sort();
+                const docId = `${sorted[0]}_${sorted[1]}`;
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'social', docId), { users: sorted, status: 'pending', requester: user.uid, blocker: null });
+                this.showPS4Notification('friend', 'Friend Request', 'Sent request');
+            },
+
+            openChat(chatId, otherName) {
+                document.getElementById('social-friends-view').classList.add('hidden');
+                document.getElementById('social-chat-view').classList.remove('hidden');
+                document.getElementById('chat-partner-name').innerText = otherName;
+                document.getElementById('current-chat-id').value = chatId;
+                
+                const box = document.getElementById('chat-messages');
+                box.innerHTML = '<div class="text-center text-gray-600 mt-4">Connecting...</div>';
+                if(unsubscribeChat) unsubscribeChat();
+
+                updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'social', chatId), {
+                    readBy: arrayUnion(user.uid)
+                });
+
+                const docSub = onSnapshot(doc(db, 'artifacts', appId, 'public', 'data', 'social', chatId), (snap) => {
+                    if(snap.exists()) {
+                        const d = snap.data();
+                        const typingEl = document.getElementById('chat-typing-indicator');
+                        let typers = [];
+                        if (d.typing) {
+                            Object.keys(d.typing).forEach(uid => {
+                                if(uid !== user.uid && Date.now() - d.typing[uid] < 3000) {
+                                    typers.push(otherName);
+                                }
+                            });
+                        }
+                        if(typers.length > 0) {
+                            typingEl.innerText = `${typers.join(', ')} is typing...`;
+                            typingEl.classList.remove('opacity-0');
+                        } else {
+                            typingEl.classList.add('opacity-0');
+                        }
+
+                        const readStatus = document.getElementById('chat-read-status');
+                        if (d.lastSenderId === user.uid && d.readBy && d.readBy.length > 1) {
+                           readStatus.innerText = "Read";
+                        } else {
+                           readStatus.innerText = "Delivered";
+                        }
+                    }
+                });
+
+                const q = query(collection(db, 'artifacts', appId, 'public', 'data', 'social', chatId, 'messages'), orderBy('timestamp', 'asc'));
+                unsubscribeChat = onSnapshot(q, (snap) => {
+                    box.innerHTML = '';
+                    snap.forEach(d => {
+                        const msg = d.data();
+                        const isMe = msg.senderId === user.uid;
+                        box.innerHTML += `
+                            <div class="mb-2 flex ${isMe ? 'justify-end' : 'justify-start'}">
+                                <div class="${isMe ? 'bg-blue-600' : 'bg-white/10'} px-4 py-2 rounded-2xl max-w-[80%] break-words">
+                                    <div class="text-[10px] opacity-70 mb-0.5 font-bold uppercase tracking-wide">${isMe ? 'You' : otherName}</div>
+                                    <div class="text-sm">${msg.text}</div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    box.scrollTop = box.scrollHeight;
+                });
+            },
+
+            handleTyping(isParty) {
+                const chatId = isParty ? this.currentPartyId : document.getElementById('current-chat-id').value;
+                const collectionName = isParty ? 'parties' : 'social';
+                
+                if (typingTimeout) clearTimeout(typingTimeout);
+                
+                typingTimeout = setTimeout(async () => {
+                   await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', collectionName, chatId), {
+                       [`typing.${user.uid}`]: Date.now()
+                   });
+                }, 500);
+            },
+
+            async sendChatMessage() {
+                const text = document.getElementById('chat-input').value;
+                const chatId = document.getElementById('current-chat-id').value;
+                if(!text.trim()) return;
+                
+                const timestamp = serverTimestamp();
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'social', chatId, 'messages'), { text: text, senderId: user.uid, timestamp: timestamp });
+                
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'social', chatId), {
+                    lastMessage: text,
+                    lastSenderId: user.uid,
+                    lastTimestamp: timestamp,
+                    readBy: [user.uid] 
+                });
+
+                document.getElementById('chat-input').value = '';
+            },
+
+            showCreateParty() {
+                document.getElementById('create-party-modal').classList.remove('hidden');
+                document.getElementById('create-party-modal').classList.add('flex');
+            },
+            
+            hideCreateParty() {
+                document.getElementById('create-party-modal').classList.add('hidden');
+                document.getElementById('create-party-modal').classList.remove('flex');
+            },
+
+            async confirmCreateParty() {
+                const partyName = document.getElementById('party-name-input').value;
+                const isPrivate = document.getElementById('party-private-check').checked;
+                if(!partyName) return;
+                
+                this.hideCreateParty();
+                
+                const ref = await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'parties'), {
+                    name: partyName,
+                    members: [user.uid],
+                    leaderId: user.uid,
+                    memberStates: { [user.uid]: { muted: false, speaking: false } },
+                    isPrivate: isPrivate,
+                    timestamp: serverTimestamp()
+                });
+                this.sessionChatStart = Date.now(); 
+                this.currentPartyId = ref.id;
+                this.loadParty();
+                this.toggleVoice();
+            },
+
+            async joinParty(partyId) {
+                this.sessionChatStart = Date.now(); 
+                this.currentPartyId = partyId;
+                const partyRef = doc(db, 'artifacts', appId, 'public', 'data', 'parties', partyId);
+                await updateDoc(partyRef, {
+                    members: arrayUnion(user.uid),
+                    [`memberStates.${user.uid}`]: { muted: false, speaking: false }
+                });
+                this.playSound('accept');
+                this.loadParty();
+                await this.toggleVoice();
+                
+                const snap = await getDoc(partyRef);
+                const data = snap.data();
+                data.members.forEach(mId => {
+                    if(mId !== user.uid && !peerCalls[mId]) {
+                        const call = peer.call(mId, localStream);
+                        peerCalls[mId] = call;
+                        call.on('stream', remoteStream => playRemoteStream(remoteStream));
+                    }
+                });
+            },
+
+           async leaveParty(localOnly = false) {
+                if(!this.currentPartyId) return;
+                
+                if(unsubscribeParty) { unsubscribeParty(); unsubscribeParty = null; }
+                if(unsubscribePartyChat) { unsubscribePartyChat(); unsubscribePartyChat = null; }
+                if(this.partyCheckInterval) { clearInterval(this.partyCheckInterval); this.partyCheckInterval = null; }
+                
+                const partyIdRef = this.currentPartyId;
+                this.currentPartyId = null; 
+                this.lastPartyMembers = [];
+                this.lastLeaderId = null;
+                
+                this.loadParty(); 
+                this.stopVoice(); 
+
+                Object.values(peerCalls).forEach(call => {
+                    if(call) call.close();
+                });
+                peerCalls = {};
+
+                this.playSound('leave');
+
+                if (!localOnly) {
+                    const partyRef = doc(db, 'artifacts', appId, 'public', 'data', 'parties', partyIdRef);
+                    
+                    try {
+                        const snap = await getDoc(partyRef);
+                        
+                        if (snap.exists()) {
+                            const data = snap.data();
+                            const remaining = data.members.filter(uid => uid !== user.uid);
+                            
+                            if (remaining.length === 0) {
+                                await deleteDoc(partyRef);
+                                return;
+                            }
+
+                            let updates = {
+                                members: arrayRemove(user.uid),
+                                [`memberStates.${user.uid}`]: deleteField()
+                            };
+
+                            if (data.leaderId === user.uid && remaining.length > 0) {
+                                updates.leaderId = remaining[0];
+                            }
+                            
+                            await updateDoc(partyRef, updates);
+                        }
+                    } catch (e) { console.error("Error leaving party:", e); }
+                }
+            },
+            
+            async kickMember(targetUid) {
+                if (!this.currentPartyId) return;
+                const partyRef = doc(db, 'artifacts', appId, 'public', 'data', 'parties', this.currentPartyId);
+                
+                const snap = await getDoc(partyRef);
+                if(snap.exists()) {
+                    const data = snap.data();
+                    if (data.members.length === 1 && data.members.includes(targetUid)) {
+                        await deleteDoc(partyRef);
+                    } else {
+                        await updateDoc(partyRef, {
+                            members: arrayRemove(targetUid),
+                            [`memberStates.${targetUid}`]: deleteField()
+                        });
+                    }
+                }
+            },
+
+            async promoteMember(targetUid) {
+                if (!this.currentPartyId) return;
+                const partyRef = doc(db, 'artifacts', appId, 'public', 'data', 'parties', this.currentPartyId);
+                await updateDoc(partyRef, {
+                    leaderId: targetUid
+                });
+            },
+
+            async sendInvite(targetUid) {
+                if(!this.currentPartyId) return;
+                
+                const pSnap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'profiles', user.uid));
+                const myName = pSnap.exists() ? pSnap.data().username : 'Someone';
+                const partySnap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'parties', this.currentPartyId));
+                const partyName = partySnap.exists() ? partySnap.data().name : 'Party';
+
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'invites'), {
+                    to: targetUid,
+                    from: user.uid,
+                    fromName: myName,
+                    partyId: this.currentPartyId,
+                    partyName: partyName,
+                    timestamp: serverTimestamp()
+                });
+                
+                document.getElementById('invite-modal').classList.add('hidden');
+                document.getElementById('invite-modal').classList.remove('flex');
+                this.showPS4Notification('invite', 'Sent', `Invited to ${partyName}`);
+            },
+
+            async acceptInvite(partyId, inviteId) {
+                await this.deleteInvite(inviteId);
+                this.joinParty(partyId);
+            },
+
+            async deleteInvite(inviteId) {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'invites', inviteId));
+            },
+
+            showInviteModal() {
+                document.getElementById('invite-modal').classList.remove('hidden');
+                document.getElementById('invite-modal').classList.add('flex');
+                
+                const list = document.getElementById('invite-friends-list');
+                list.innerHTML = 'Loading...';
+                
+                getDocs(query(collection(db, 'artifacts', appId, 'public', 'data', 'social'), where('users', 'array-contains', user.uid))).then(async (snap) => {
+                    list.innerHTML = '';
+                    for (const d of snap.docs) {
+                        const data = d.data();
+                        if(data.status !== 'friend') continue;
+                        const otherUid = data.users.find(u => u !== user.uid);
+                        const pSnap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'profiles', otherUid));
+                        const name = pSnap.exists() ? pSnap.data().username : 'Unknown';
+                        
+                        list.innerHTML += `
+                            <div class="flex justify-between items-center bg-gray-800 p-2 rounded mb-1">
+                                <span>${name}</span>
+                                <button onclick="window.app.sendInvite('${otherUid}')" class="bg-blue-600 px-3 py-1 rounded text-xs">Invite</button>
+                            </div>
+                        `;
+                    }
+                    if(list.innerHTML === '') list.innerHTML = '<div class="text-gray-500">No friends found.</div>';
+                });
+            },
+
+            loadParty() {
+                const view = document.getElementById('social-party-view');
+                if(!this.currentPartyId) {
+                    view.innerHTML = `
+                        <div class="flex flex-col h-full p-8">
+                            <div class="flex justify-between items-center mb-6">
+                                <h2 class="text-3xl font-light">Parties & Groups</h2>
+                                <button onclick="window.app.showCreateParty()" class="bg-blue-600 px-6 py-2 rounded-full font-bold hover:bg-blue-500 text-sm shadow-lg transform hover:scale-105 transition">Create Group</button>
+                            </div>
+                            <div class="mb-6 border-b border-white/10 pb-4">
+                                <h3 class="text-sm font-bold text-blue-400 mb-2 uppercase tracking-widest">Invites</h3>
+                                <div id="invites-list" class="space-y-2">Loading...</div>
+                            </div>
+                            <div class="flex-1">
+                                <h3 class="text-sm font-bold text-gray-400 mb-2 uppercase tracking-widest">Public Groups</h3>
+                                <div id="active-parties-list" class="space-y-2 overflow-y-auto custom-scroll" style="max-height: 400px;">Loading...</div>
+                            </div>
+                        </div>
+                    `;
+                    this.fetchPublicParties();
+                    
+                    const qInv = query(collection(db, 'artifacts', appId, 'public', 'data', 'invites'), where('to', '==', user.uid));
+                    onSnapshot(qInv, (snap) => {
+                         const list = document.getElementById('invites-list');
+                         if(!list) return;
+                         list.innerHTML = '';
+                         if(snap.empty) { list.innerHTML = '<div class="text-xs text-gray-500 italic">No pending invites.</div>'; return; }
+                         snap.forEach(d => {
+                            const data = d.data();
+                            list.innerHTML += `
+                                <div class="bg-white/5 p-4 rounded-lg flex justify-between items-center mb-2 border border-white/10 hover:bg-white/10 transition">
+                                    <div class="text-sm">
+                                        <span class="text-blue-400 font-bold">${data.fromName}</span> invited you to <span class="font-bold text-white">${data.partyName}</span>
+                                    </div>
+                                    <div class="flex gap-2">
+                                        <button onclick="window.app.acceptInvite('${data.partyId}', '${d.id}')" class="bg-green-600 hover:bg-green-500 px-4 py-1 rounded-full text-xs font-bold uppercase tracking-wide">Join</button>
+                                        <button onclick="window.app.deleteInvite('${d.id}')" class="bg-red-900/50 hover:bg-red-900 px-4 py-1 rounded-full text-xs font-bold uppercase tracking-wide">Decline</button>
+                                    </div>
+                                </div>
+                            `;
+                         });
+                    });
+                    
+                    return;
+                }
+
+                if(!document.getElementById('party-active-container')) {
+                     view.innerHTML = `
+                        <div id="party-active-container" class="flex h-full">
+                            <div class="w-1/2 p-8 flex flex-col border-r border-white/10 bg-gradient-to-b from-[#001d3d] to-[#000c1d]">
+                                <div class="flex justify-between items-center mb-8">
+                                    <div>
+                                        <h2 id="party-title-display" class="text-3xl font-light text-white tracking-tight">Loading...</h2>
+                                        <div id="party-privacy-display" class="text-xs text-blue-300 flex items-center gap-2 mt-1 font-bold uppercase tracking-widest"></div>
+                                    </div>
+                                    <div class="flex gap-2" id="party-header-actions"></div>
+                                </div>
+                                <div id="party-members-list" class="flex-1 space-y-3 overflow-y-auto mb-6 custom-scroll"></div>
+                                <div class="bg-black/40 backdrop-blur-md p-6 rounded-xl border border-white/10 shadow-2xl">
+                                    <div class="flex justify-between items-center mb-4">
+                                        <span class="text-xs font-bold text-gray-400 uppercase tracking-widest">Voice Connection</span>
+                                        <div id="voice-status" class="text-xs text-gray-500 font-mono">DISCONNECTED</div>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-3">
+                                        <div class="py-3 rounded-lg font-bold bg-white/5 text-green-500 flex items-center justify-center gap-2 text-sm border border-white/5">
+                                            <i class="fas fa-signal"></i> Auto-Connected
+                                        </div>
+                                        <button id="mute-toggle" onclick="window.app.toggleMute()" class="py-3 rounded-lg font-bold bg-white/5 text-gray-500 cursor-not-allowed transition flex items-center justify-center gap-2 text-sm border border-white/5" disabled>
+                                            <i class="fas fa-microphone"></i> Mute
+                                        </button>
+                                    </div>
+                                    <div id="voice-viz" class="h-1.5 bg-black mt-4 rounded-full overflow-hidden border border-white/5"><div class="h-full bg-green-500 w-0 transition-all duration-75 shadow-[0_0_10px_#22c55e]"></div></div>
+                                </div>
+                            </div>
+                            
+                            <div class="w-1/2 flex flex-col bg-[#0b0b0b]">
+                                <div class="p-4 border-b border-white/10 flex justify-between items-center bg-white/5 backdrop-blur">
+                                    <div class="text-xs font-bold text-gray-400 uppercase tracking-widest">Group Chat</div>
+                                </div>
+                                <div id="party-chat-messages" class="flex-1 overflow-y-auto p-6 space-y-3 custom-scroll"></div>
+                                <div class="p-4 bg-[#050505] border-t border-white/10 flex gap-3">
+                                    <input id="party-chat-input" type="text" placeholder="Message group..." class="flex-1 bg-white/10 rounded-full px-5 text-sm focus:outline-none border border-transparent focus:border-blue-500 focus:bg-black transition text-white placeholder-gray-500" onkeydown="if(event.key==='Enter') window.app.sendPartyMessage()">
+                                    <button onclick="window.app.sendPartyMessage()" class="w-10 h-10 bg-blue-600 rounded-full text-white hover:bg-blue-500 flex items-center justify-center shadow-lg transform active:scale-95 transition"><i class="fas fa-paper-plane text-xs"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                if(unsubscribeParty) unsubscribeParty();
+                
+                unsubscribeParty = onSnapshot(doc(db, 'artifacts', appId, 'public', 'data', 'parties', this.currentPartyId), async (snap) => {
+                    if(!snap.exists()) { this.currentPartyId = null; this.loadParty(); return; }
+                    const data = snap.data();
+                    
+                    const currentMembers = data.members;
+                    const currentLeader = data.leaderId;
+
+                    if (!currentMembers.includes(user.uid)) {
+                        this.leaveParty(true);
+                        return;
+                    }
+
+                    if (currentLeader !== user.uid) {
+                        const leaderSnap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'profiles', currentLeader));
+                        let isLeaderAlive = false;
+                        if (leaderSnap.exists()) {
+                            const lData = leaderSnap.data();
+                            if (lData.lastSeen && (Date.now() - lData.lastSeen.toMillis() < 90000)) {
+                                isLeaderAlive = true;
+                            }
+                        }
+
+                        if (!isLeaderAlive) {
+                            const nextLeaderCandidate = currentMembers.find(m => m !== currentLeader);
+                            if (nextLeaderCandidate === user.uid) {
+                                await this.promoteMember(user.uid);
+                            }
+                        }
+                    }
+
+                    if (this.lastPartyMembers && this.lastPartyMembers.length > 0) {
+                        const left = this.lastPartyMembers.filter(id => !currentMembers.includes(id));
+                        left.forEach(async (uid) => {
+                            if (uid !== user.uid) {
+                                const p = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'profiles', uid));
+                                const name = p.exists() ? p.data().username : 'Someone';
+                                this.playSound('leave');
+                                this.showPS4Notification('info', 'Party Update', `${name} has left the call.`);
+                            }
+                        });
+                    }
+
+                    if (currentLeader === user.uid && this.lastLeaderId !== user.uid && this.lastLeaderId !== null) {
+                        this.showPS4Notification('trophy', 'Promoted', 'You are now the Party Leader');
+                        this.startPartyHealthCheck();
+                    }
+                    
+                    if (currentLeader === user.uid && !this.partyCheckInterval) {
+                        this.startPartyHealthCheck();
+                    }
+
+                    this.lastPartyMembers = currentMembers;
+                    this.lastLeaderId = currentLeader;
+                    
+                    document.getElementById('party-title-display').innerText = data.name;
+                    document.getElementById('party-privacy-display').innerHTML = data.isPrivate ? '<i class="fas fa-lock"></i> Private' : '<i class="fas fa-globe"></i> Public';
+                    
+                    const actions = document.getElementById('party-header-actions');
+                    let actionHtml = data.isPrivate ? `<button onclick="window.app.showInviteModal()" class="bg-white/10 hover:bg-white/20 px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider border border-white/10">Invite</button>` : '';
+                    actionHtml += `<button onclick="window.app.leaveParty()" class="text-red-400 hover:text-red-300 text-xs uppercase font-bold bg-red-900/20 hover:bg-red-900/40 px-4 py-2 rounded-full border border-red-900/30">Leave</button>`;
+                    actions.innerHTML = actionHtml;
+
+                    let membersHtml = '';
+                    const memberStates = data.memberStates || {};
+                    
+                    for(const uid of data.members) {
+                        const pSnap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'profiles', uid));
+                        const pData = pSnap.exists() ? pSnap.data() : {username: 'Unknown', avatar: AVATARS[0]};
+                        
+                        const isUserMuted = memberStates[uid] && memberStates[uid].muted;
+                        const isSpeaking = memberStates[uid] && memberStates[uid].speaking;
+                        const isLeader = uid === data.leaderId;
+
+                        const micIcon = isUserMuted ? 
+                            '<i class="fas fa-microphone-slash text-red-500"></i>' : 
+                            '<i class="fas fa-microphone text-gray-400"></i>';
+                        const borderClass = isSpeaking && !isUserMuted ? 'border-2 border-green-500 shadow-[0_0_15px_rgba(34,197,94,0.6)]' : 'border-2 border-transparent';
+                        
+                        let adminControls = '';
+                        if (data.leaderId === user.uid && uid !== user.uid) {
+                            adminControls = `
+                                <div class="flex gap-2 ml-4 border-l border-white/10 pl-4">
+                                    <button onclick="window.app.promoteMember('${uid}')" title="Make Leader" class="text-yellow-500 hover:text-yellow-400"><i class="fas fa-crown"></i></button>
+                                    <button onclick="window.app.kickMember('${uid}')" title="Kick Member" class="text-red-500 hover:text-red-400"><i class="fas fa-times"></i></button>
+                                </div>
+                            `;
+                        }
+
+                        membersHtml += `
+                            <div class="flex items-center gap-3 bg-white/5 p-3 rounded-lg border border-white/5">
+                                <div class="relative">
+                                    <img src="${pData.avatar || AVATARS[0]}" class="w-10 h-10 rounded-full bg-gray-700 transition-all duration-100 ${borderClass}">
+                                    ${isLeader ? '<div class="absolute -top-2 -right-1 text-yellow-400 drop-shadow-md text-sm"><i class="fas fa-crown"></i></div>' : ''}
+                                </div>
+                                <span class="font-bold text-lg">${pData.username}</span>
+                                <div class="ml-auto flex items-center gap-3 text-lg">
+                                    ${micIcon}
+                                    ${adminControls}
+                                </div>
+                            </div>
+                        `;
+                    }
+                    document.getElementById('party-members-list').innerHTML = membersHtml;
+                    
+                    if(!unsubscribePartyChat) window.app.loadPartyChat(snap.id);
+                });
+            },
+
+            startPartyHealthCheck() {
+                if (this.partyCheckInterval) clearInterval(this.partyCheckInterval);
+                
+                this.partyCheckInterval = setInterval(async () => {
+                    if (!this.currentPartyId || !user || this.lastLeaderId !== user.uid) {
+                        clearInterval(this.partyCheckInterval);
+                        return;
+                    }
+
+                    const partyRef = doc(db, 'artifacts', appId, 'public', 'data', 'parties', this.currentPartyId);
+                    const snap = await getDoc(partyRef);
+                    if (!snap.exists()) return;
+
+                    const data = snap.data();
+                    const now = Date.now();
+                    const members = data.members || [];
+                    
+                    for (const memberUid of members) {
+                        if (memberUid === user.uid) continue;
+
+                        const profileRef = doc(db, 'artifacts', appId, 'public', 'data', 'profiles', memberUid);
+                        const profileSnap = await getDoc(profileRef);
+
+                        let shouldKick = false;
+                        if (profileSnap.exists()) {
+                            const pData = profileSnap.data();
+                            const lastSeenTime = pData.lastSeen ? pData.lastSeen.toMillis() : 0;
+                            if (now - lastSeenTime > 60000) shouldKick = true; 
+                        } else {
+                            shouldKick = true;
+                        }
+
+                        if (shouldKick) {
+                            await this.kickMember(memberUid);
+                        }
+                    }
+                    
+                    const finalSnap = await getDoc(partyRef);
+                    if (finalSnap.exists()) {
+                        const finalData = finalSnap.data();
+                        if (finalData.members.length === 0) {
+                            await deleteDoc(partyRef);
+                        }
+                    }
+
+                }, 10000);
+            },
+
+            loadPartyChat(partyId) {
+                const box = document.getElementById('party-chat-messages');
+                if(!box) return;
+
+                if(unsubscribePartyChat) unsubscribePartyChat(); 
+
+                const q = query(collection(db, 'artifacts', appId, 'public', 'data', 'parties', partyId, 'messages'), orderBy('timestamp', 'asc'));
+                unsubscribePartyChat = onSnapshot(q, (snap) => {
+                    box.innerHTML = ''; 
+                    snap.forEach(d => {
+                        const msg = d.data();
+                        if (msg.timestamp && msg.timestamp.toMillis() < this.sessionChatStart) return;
+
+                        const isMe = msg.senderId === user.uid;
+                        box.innerHTML += `
+                            <div class="mb-1 flex ${isMe ? 'justify-end' : 'justify-start'}">
+                                <div class="${isMe ? 'bg-blue-600 text-white' : 'bg-white/10 text-gray-200'} px-4 py-2 rounded-2xl max-w-[85%] break-words shadow-sm">
+                                    <div class="text-[10px] opacity-60 mb-0.5 font-bold uppercase tracking-wide ${isMe ? 'text-blue-200' : 'text-gray-400'}">${msg.senderName}</div>
+                                    <div class="text-sm leading-snug">${msg.text}</div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    box.scrollTop = box.scrollHeight;
+                });
+            },
+
+            async sendPartyMessage() {
+                const text = document.getElementById('party-chat-input').value;
+                if(!text.trim() || !this.currentPartyId) return;
+                
+                const pSnap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'profiles', user.uid));
+                const myName = pSnap.exists() ? pSnap.data().username : 'User';
+
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'parties', this.currentPartyId, 'messages'), { 
+                    text: text, 
+                    senderId: user.uid, 
+                    senderName: myName,
+                    timestamp: serverTimestamp() 
+                });
+                document.getElementById('party-chat-input').value = '';
+                document.getElementById('party-chat-input').focus();
+            },
+
+            async fetchPublicParties() {
+                const q = query(collection(db, 'artifacts', appId, 'public', 'data', 'parties'), orderBy('timestamp', 'desc')); 
+                const snap = await getDocs(q);
+                const list = document.getElementById('active-parties-list');
+                if(list) {
+                    list.innerHTML = '';
+                    let found = false;
+                    snap.forEach(d => {
+                        const data = d.data();
+                        if(data.isPrivate) return; 
+                        found = true;
+                        list.innerHTML += `
+                            <div class="flex justify-between items-center bg-white/5 p-4 rounded-lg cursor-pointer hover:bg-white/10 transition border border-white/5 mb-2" onclick="window.app.joinParty('${d.id}')">
+                                <div>
+                                    <div class="font-bold text-lg">${data.name}</div>
+                                    <div class="text-xs text-green-400 uppercase tracking-widest font-bold">Open Group</div>
+                                </div>
+                                <span class="text-sm font-mono bg-black/30 px-3 py-1 rounded text-gray-300"><i class="fas fa-user"></i> ${data.members.length}</span>
+                            </div>
+                        `;
+                    });
+                    if(!found) list.innerHTML = '<div class="text-sm text-gray-500 italic p-4 text-center">No active public parties found.</div>';
+                }
+            },
+
+            async toggleVoice() {
+                if (!localStream) {
+                    try {
+                        localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                        const status = document.getElementById('voice-status');
+                        if(status) { status.innerText = "CONNECTED"; status.classList.replace('text-gray-500', 'text-green-500'); }
+                        isMuted = false;
+                        this.updateMuteState(false);
+                        
+                        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                        const src = audioCtx.createMediaStreamSource(localStream);
+                        const analyser = audioCtx.createAnalyser();
+                        src.connect(analyser);
+                        analyser.fftSize = 256;
+                        const bufferLength = analyser.frequencyBinCount;
+                        const dataArray = new Uint8Array(bufferLength);
+                        
+                        let wasSpeaking = false;
+                        const draw = () => {
+                            if(!localStream) return;
+                            animationFrameId = requestAnimationFrame(draw);
+                            analyser.getByteFrequencyData(dataArray);
+                            const avg = dataArray.reduce((a,b)=>a+b,0) / bufferLength;
+                            const bar = document.querySelector('#voice-viz div');
+                            if(bar) bar.style.width = `${Math.min(100, avg * 2)}%`;
+                            
+                            const isNowSpeaking = avg > 15 && !isMuted;
+                            if (isNowSpeaking !== wasSpeaking) {
+                                wasSpeaking = isNowSpeaking;
+                                this.updateSpeakingState(isNowSpeaking);
+                            }
+                        };
+                        draw();
+
+                        const partyRef = doc(db, 'artifacts', appId, 'public', 'data', 'parties', this.currentPartyId);
+                        const snap = await getDoc(partyRef);
+                        const data = snap.data();
+                        data.members.forEach(mId => {
+                            if(mId !== user.uid && !peerCalls[mId]) {
+                                const call = peer.call(mId, localStream);
+                                peerCalls[mId] = call;
+                                call.on('stream', remoteStream => playRemoteStream(remoteStream));
+                            }
+                        });
+                        
+                        const muteBtn = document.getElementById('mute-toggle');
+                        muteBtn.disabled = false;
+                        muteBtn.classList.remove('cursor-not-allowed', 'text-gray-500');
+
+                    } catch(e) {
+                        console.error("Mic error", e);
+                    }
+                }
+            },
+
+            async toggleMute() {
+                if(!localStream) return;
+                isMuted = !isMuted;
+                localStream.getAudioTracks()[0].enabled = !isMuted;
+                this.updateMuteState(isMuted);
+                this.updateSpeakingState(false);
+                this.loadParty(); 
+            },
+
+            async updateMuteState(muted) {
+                if(!this.currentPartyId) return;
+                const partyRef = doc(db, 'artifacts', appId, 'public', 'data', 'parties', this.currentPartyId);
+                await updateDoc(partyRef, { [`memberStates.${user.uid}.muted`]: muted });
+            },
+
+            async updateSpeakingState(speaking) {
+                if(!this.currentPartyId) return;
+                const partyRef = doc(db, 'artifacts', appId, 'public', 'data', 'parties', this.currentPartyId);
+                await updateDoc(partyRef, { [`memberStates.${user.uid}.speaking`]: speaking });
+            },
+
+            stopVoice() {
+                if (localStream) {
+                    localStream.getTracks().forEach(track => track.stop()); 
+                    localStream = null;
+                }
+                if(animationFrameId) cancelAnimationFrame(animationFrameId);
+                const status = document.getElementById('voice-status');
+                if(status) { status.innerText = "DISCONNECTED"; status.classList.replace('text-green-500', 'text-gray-500'); }
+                this.updateSpeakingState(false);
+            },
+
+            showPS4Notification(type, title, message, onClickAction) {
+                const area = document.getElementById('notification-area');
+                if(!area) return;
+
+                let icon = '';
+                if(type === 'message') icon = '<i class="fas fa-envelope"></i>';
+                else if(type === 'invite') icon = '<i class="fas fa-users"></i>';
+                else if(type === 'friend') icon = '<i class="fas fa-user-plus"></i>';
+                else if(type === 'trophy') icon = '<i class="fas fa-trophy text-yellow-500"></i>';
+                else icon = '<i class="fas fa-info-circle"></i>';
+
+                const el = document.createElement('div');
+                el.className = 'bg-black/90 backdrop-blur-md text-white p-3 rounded-l-lg flex gap-4 w-80 shadow-2xl border-l-4 border-blue-500 transform transition-all duration-500 translate-x-full pointer-events-auto cursor-pointer mb-2 hover:bg-white/10';
+                el.innerHTML = `
+                    <div class="w-10 h-10 rounded-full bg-[#111] flex items-center justify-center text-xl text-white border border-gray-700">
+                        ${icon}
+                    </div>
+                    <div class="flex-1 flex flex-col justify-center overflow-hidden">
+                        <div class="font-bold text-sm truncate">${title}</div>
+                        <div class="font-light text-xs text-gray-300 truncate">${message}</div>
+                    </div>
+                `;
+                
+                if (onClickAction) {
+                    el.onclick = () => {
+                        this.playSound('click');
+                        onClickAction();
+                        el.remove();
+                    };
+                }
+
+                area.appendChild(el);
+                this.playSound('notification');
+
+                requestAnimationFrame(() => {
+                    el.classList.remove('translate-x-full');
+                    el.classList.add('translate-x-0');
+                });
+
+                setTimeout(() => {
+                    el.classList.remove('translate-x-0');
+                    el.classList.add('translate-x-full');
+                    setTimeout(() => el.remove(), 500);
+                }, 4000);
+            },
+            
+            async openNews() {
+                this.state = 'news';
+                document.getElementById('news-screen').classList.add('visible');
+                const container = document.getElementById('news-feed');
+                
+                container.innerHTML = '<div class="text-center mt-10"><i class="fas fa-satellite-dish fa-spin text-4xl mb-4 text-blue-500"></i><br><span class="text-gray-400">Receiving Transmission...</span></div>';
+                
+                if(unsubscribeNews) unsubscribeNews();
+                
+                const q = query(collection(db, 'artifacts', appId, 'public', 'data', 'news'), orderBy('timestamp', 'desc'));
+                unsubscribeNews = onSnapshot(q, (snap) => {
+                    container.innerHTML = '';
+                    if(snap.empty) { 
+                        container.innerHTML = '<div class="text-center mt-20 text-gray-500"><i class="fas fa-wind text-4xl mb-4"></i><br>No news signals detected.</div>'; 
+                        return; 
+                    }
+                    
+                    const feedWrapper = document.createElement('div');
+                    feedWrapper.className = "max-w-3xl mx-auto space-y-6 pb-20";
+                    
+                    snap.forEach(d => {
+                        const n = d.data();
+                        const newsId = d.id;
+                        const date = n.timestamp ? new Date(n.timestamp.toDate()).toLocaleString() : 'Unknown Date';
+                        
+                        const likes = n.likes || 0;
+                        const commentsCount = n.commentsCount || 0; 
+                        const isLiked = n.likedBy && n.likedBy.includes(user ? user.uid : '');
+                        const likeColor = isLiked ? 'text-red-500' : 'text-gray-400';
+                        const likeIcon = isLiked ? 'fas fa-heart' : 'far fa-heart';
+
+                        const el = document.createElement('div');
+                        el.className = "bg-[#161616] rounded-xl overflow-hidden shadow-lg border border-white/5 hover:border-white/10 transition group";
+                        el.innerHTML = `
+                            <div class="p-6">
+                                <div class="flex items-center justify-between mb-4">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold text-lg">
+                                            ${n.author ? n.author[0].toUpperCase() : 'S'}
+                                        </div>
+                                        <div>
+                                            <div class="font-bold text-white text-sm">${n.author || 'System'}</div>
+                                            <div class="text-xs text-gray-500">${date}</div>
+                                        </div>
+                                    </div>
+                                    <button class="text-gray-500 hover:text-white"><i class="fas fa-ellipsis-h"></i></button>
+                                </div>
+                                <h2 class="text-xl font-bold text-white mb-2 leading-tight">${n.title}</h2>
+                                <p class="text-gray-300 leading-relaxed font-light text-sm mb-4 whitespace-pre-wrap">${n.content}</p>
+                                
+                                <div class="flex items-center gap-6 pt-4 border-t border-white/5">
+                                    <button onclick="window.app.toggleLike('${newsId}')" class="flex items-center gap-2 text-sm font-bold ${likeColor} hover:text-red-400 transition">
+                                        <i class="${likeIcon} text-lg"></i> <span>${likes}</span>
+                                    </button>
+                                    <button onclick="window.app.toggleComments('${newsId}')" class="flex items-center gap-2 text-sm font-bold text-gray-400 hover:text-blue-400 transition">
+                                        <i class="far fa-comment-alt text-lg"></i> <span>Comment</span>
+                                    </button>
+                                    <button class="flex items-center gap-2 text-sm font-bold text-gray-400 hover:text-green-400 transition ml-auto">
+                                        <i class="fas fa-share text-lg"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div id="comments-section-${newsId}" class="bg-[#0a0a0a] border-t border-white/5 hidden">
+                                <div id="comments-list-${newsId}" class="p-4 space-y-3 max-h-60 overflow-y-auto custom-scroll">
+                                    <div class="text-center text-xs text-gray-500 py-4">Loading comments...</div>
+                                </div>
+                                <div class="p-4 bg-[#111] border-t border-white/5 flex gap-3">
+                                    <input id="comment-input-${newsId}" type="text" placeholder="Write a comment..." class="flex-1 bg-white/5 rounded-full px-4 py-2 text-sm text-white focus:outline-none focus:bg-black border border-transparent focus:border-blue-500 transition" onkeydown="if(event.key==='Enter') window.app.postComment('${newsId}')">
+                                    <button onclick="window.app.postComment('${newsId}')" class="text-blue-500 hover:text-white font-bold text-sm px-2">Post</button>
+                                </div>
+                            </div>
+                        `;
+                        feedWrapper.appendChild(el);
+                    });
+                    container.appendChild(feedWrapper);
+                });
+            },
+
+            async toggleLike(newsId) {
+                if(!user) return toggleAuthModal();
+                const ref = doc(db, 'artifacts', appId, 'public', 'data', 'news', newsId);
+                const snap = await getDoc(ref);
+                if(!snap.exists()) return;
+                
+                const data = snap.data();
+                const likedBy = data.likedBy || [];
+                const isLiked = likedBy.includes(user.uid);
+                
+                if (isLiked) {
+                    await updateDoc(ref, {
+                        likes: increment(-1),
+                        likedBy: arrayRemove(user.uid)
+                    });
+                } else {
+                    await updateDoc(ref, {
+                        likes: increment(1),
+                        likedBy: arrayUnion(user.uid)
+                    });
+                    this.playSound('click');
+                }
+            },
+
+            toggleComments(newsId) {
+                const section = document.getElementById(`comments-section-${newsId}`);
+                const isHidden = section.classList.contains('hidden');
+                
+                if (isHidden) {
+                    section.classList.remove('hidden');
+                    this.loadComments(newsId);
+                } else {
+                    section.classList.add('hidden');
+                    if (commentListeners[newsId]) {
+                        commentListeners[newsId]();
+                        delete commentListeners[newsId];
+                    }
+                }
+            },
+
+            loadComments(newsId) {
+                const list = document.getElementById(`comments-list-${newsId}`);
+                if (commentListeners[newsId]) commentListeners[newsId]();
+
+                const q = query(collection(db, 'artifacts', appId, 'public', 'data', 'news', newsId, 'comments'), orderBy('timestamp', 'asc'));
+                
+                commentListeners[newsId] = onSnapshot(q, (snap) => {
+                    list.innerHTML = '';
+                    if(snap.empty) {
+                        list.innerHTML = '<div class="text-center text-xs text-gray-600 py-2">No comments yet. Be the first!</div>';
+                        return;
+                    }
+                    snap.forEach(d => {
+                        const c = d.data();
+                        const time = c.timestamp ? new Date(c.timestamp.toDate()).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : '';
+                        list.innerHTML += `
+                            <div class="flex gap-3 text-sm group">
+                                <div class="font-bold text-blue-400 whitespace-nowrap">${c.author}</div>
+                                <div class="text-gray-300 flex-1 break-words">${c.text}</div>
+                                <div class="text-[10px] text-gray-600 self-start mt-0.5">${time}</div>
+                            </div>
+                        `;
+                    });
+                    list.scrollTop = list.scrollHeight;
+                });
+            },
+
+            async postComment(newsId) {
+                if(!user) return toggleAuthModal();
+                const input = document.getElementById(`comment-input-${newsId}`);
+                const text = input.value.trim();
+                if(!text) return;
+                
+                input.value = '';
+                const pSnap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'profiles', user.uid));
+                const authorName = pSnap.exists() ? pSnap.data().username : 'User';
+
+                await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'news', newsId, 'comments'), {
+                    text: text,
+                    author: authorName,
+                    uid: user.uid,
+                    timestamp: serverTimestamp()
+                });
+                
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'news', newsId), {
+                    commentsCount: increment(1)
+                });
+            },
+
+            async openTrophies() {
+                if(!user) return toggleAuthModal();
+                this.state = 'trophies';
+                document.getElementById('trophies-screen').classList.add('visible');
+                
+                const statsRef = doc(db, 'artifacts', appId, 'users', user.uid, 'profile', 'stats');
+                const snap = await getDoc(statsRef);
+                const count = snap.exists() ? snap.data().gamesOpened || 0 : 0;
+                
+                const container = document.getElementById('trophies-list');
+                container.innerHTML = '';
+
+                const trophies = [
+                    { t: 1, name: "First Step", desc: "Play your first game", icon: "fa-shoe-prints", grade: "Bronze" },
+                    { t: 10, name: "Gamer", desc: "Play 10 games", icon: "fa-gamepad", grade: "Bronze" },
+                    { t: 25, name: "Addicted", desc: "Play 25 games", icon: "fa-fire", grade: "Silver" },
+                    { t: 50, name: "Veteran", desc: "Play 50 games", icon: "fa-star", grade: "Silver" },
+                    { t: 100, name: "Legend", desc: "Play 100 games", icon: "fa-crown", grade: "Gold" },
+                    { t: 500, name: "No Life", desc: "Play 500 games", icon: "fa-skull", grade: "Platinum" }
+                ];
+
+                document.getElementById('trophy-total').innerText = count;
+                const percent = Math.min(100, (count / 500) * 100);
+                document.getElementById('trophy-level-bar').style.width = `${percent}%`;
+
+                trophies.forEach(tr => {
+                    const unlocked = count >= tr.t;
+                    const date = unlocked ? "Earned" : "Locked";
+                    let colorClass = "text-orange-700"; 
+                    if(tr.grade === "Silver") colorClass = "text-gray-400";
+                    if(tr.grade === "Gold") colorClass = "text-yellow-400";
+                    if(tr.grade === "Platinum") colorClass = "text-blue-300";
+
+                    container.innerHTML += `
+                        <div class="flex items-center gap-6 p-4 border-b border-gray-800 ${unlocked ? 'opacity-100' : 'opacity-40'}">
+                            <div class="w-16 h-16 bg-[#222] rounded flex items-center justify-center text-3xl shadow-lg relative overflow-hidden">
+                                <i class="fas ${tr.icon} ${unlocked ? colorClass : 'text-gray-600'} z-10"></i>
+                                ${unlocked ? `<div class="absolute inset-0 bg-gradient-to-tr from-white/10 to-transparent"></div>` : ''}
+                            </div>
+                            <div class="flex-1">
+                                <div class="flex justify-between items-start">
+                                    <h3 class="text-xl font-bold text-white">${tr.name}</h3>
+                                    <span class="text-xs uppercase font-bold tracking-widest ${colorClass}">${tr.grade}</span>
+                                </div>
+                                <p class="text-gray-400 text-sm mt-1">${tr.desc}</p>
+                                <div class="text-xs text-gray-500 mt-2">${date}</div>
+                            </div>
+                        </div>
+                    `;
+                });
+            },
+
+            installGame(game) {
+                const fullGame = this.games.find(g => g.id === game.id) || game;
+                let existingIdx = this.homeItems.findIndex(i => i.id === fullGame.id);
+                if (existingIdx === -1) {
+                    const gameItem = { ...fullGame, type: 'game' };
+                    this.homeItems.splice(1, 0, gameItem);
+                    this.saveLocalGames(); 
+                    this.homeIndex = 1; 
+                } else { this.homeIndex = existingIdx; }
+                this.closeApp('store-screen');
+                this.renderHome();
+                setTimeout(() => this.launchGame(fullGame), 500);
+            },
+
+            async launchGame(game) {
+                SOUNDS.bgm.pause(); 
+                this.state = 'game';
+                const overlay = document.getElementById('game-overlay');
+                const frame = document.getElementById('game-frame');
+                const title = document.getElementById('active-game-name');
+                const loading = document.getElementById('game-loading');
+                const openTabBtn = document.getElementById('open-tab-btn');
+                title.innerText = game.name;
+                
+                setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'profiles', user.uid), {
+                    status: `Playing ${game.name}`
+                }, { merge: true });
+
+                overlay.classList.remove('invisible', 'opacity-0');
+                overlay.classList.add('opacity-100');
+                loading.classList.remove('hidden'); 
+                await incrementGameStats();
+                
+                try {
+                    const res = await fetch(game.fullUrl);
+                    if(!res.ok) throw new Error('Failed to load');
+                    let html = await res.text();
+                    
+                    const computedBase = game.fullUrl.substring(0, game.fullUrl.lastIndexOf('/') + 1);
+                    
+                    if (!/<base\s/i.test(html)) {
+                        if (html.includes('<head>')) {
+                            html = html.replace('<head>', `<head><base href="${computedBase}">`);
+                        } else if (html.includes('<html>')) {
+                             html = html.replace('<html>', `<html><head><base href="${computedBase}"></head>`);
+                        } else {
+                            html = `<base href="${computedBase}">` + html;
+                        }
+                    }
+
+                    frame.src = 'about:blank';
+                    
+                    setTimeout(() => {
+                        const frameDoc = frame.contentDocument || frame.contentWindow.document;
+                        frameDoc.open();
+                        frameDoc.write(html);
+                        frameDoc.close();
+                    }, 50);
+
+                    openTabBtn.onclick = () => {
+                        const win = window.open('about:blank', '_blank');
+                        if (win) {
+                            win.document.open();
+                            win.document.write(html);
+                            win.document.close();
+                        }
+                    };
+
+                } catch(e) {
+                    console.error("Game load error:", e);
+                    frame.src = game.fullUrl;
+                    openTabBtn.onclick = () => window.open(game.fullUrl, '_blank');
+                }
+                
+                setTimeout(() => loading.classList.add('hidden'), 1500); 
+                
+                frame.focus();
+            },
+
+            closeGame() {
+                SOUNDS.bgm.play().catch(e => {}); 
+                this.state = 'home';
+                
+                setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'profiles', user.uid), {
+                    status: 'Online'
+                }, { merge: true });
+
+                const overlay = document.getElementById('game-overlay');
+                const frame = document.getElementById('game-frame');
+                overlay.classList.remove('opacity-100');
+                overlay.classList.add('opacity-0');
+                setTimeout(() => {
+                    overlay.classList.add('invisible');
+                    frame.src = '';
+                    frame.removeAttribute('srcdoc');
+                    try {
+                        const frameDoc = frame.contentDocument || frame.contentWindow.document;
+                        frameDoc.open();
+                        frameDoc.write('');
+                        frameDoc.close();
+                    } catch(e) {}
+                }, 300);
+                window.focus();
+                setTimeout(() => this.renderHome(), 50);
+            },
+
+            renderSettings() {
+                const list = document.getElementById('settings-list');
+                list.innerHTML = '';
+                this.settingsOptions.forEach((opt, idx) => {
+                    const el = document.createElement('div');
+                    el.className = `settings-item ${idx === this.settingsIndex ? 'focused' : ''}`;
+                    let label = opt.label;
+                    if (opt.id === 'account') {
+                        let display = window.currentUser ? (window.currentUser.displayName || window.currentUser.email.split('@')[0]) : 'Guest';
+                        label = window.currentUser ? `Sign Out (${display})` : 'Sign In / Sign Up';
+                    }
+                    el.innerHTML = `<span>${label}</span>`;
+                    el.onclick = () => { this.playSound('click'); this.triggerSetting(opt); };
+                    list.appendChild(el);
+                });
+            },
+
+            triggerSetting(opt) {
+                if (opt.id === 'account') {
+                   if (window.currentUser) {
+                       this.playSound('logout');
+                       signOut(auth).then(() => window.location.reload());
+                   } else { toggleAuthModal(); }
+                } else if (opt.id === 'cloak') { toggleCloakModal(); }
+                else if (opt.id === 'bg') {
+                    const bg = document.getElementById('bg-layer');
+                    bg.style.animationPlayState = bg.style.animationPlayState === 'paused' ? 'running' : 'paused';
+                } else if (opt.id === 'credits') {
+                    document.getElementById('about-modal').classList.remove('hidden');
+                    document.getElementById('about-modal').classList.add('flex');
+                } else if (opt.id === 'profile') {
+                    if(user) {
+                        toggleAuthModal();
+                    }
+                }
+            },
+        };
+
+        async function incrementGameStats() {
+            if (!user) return;
+            try {
+                const statsRef = doc(db, 'artifacts', appId, 'users', user.uid, 'profile', 'stats');
+                const publicRef = doc(db, 'artifacts', appId, 'public', 'data', 'profiles', user.uid);
+                await setDoc(statsRef, { gamesOpened: increment(1) }, { merge: true });
+                await setDoc(publicRef, { gamesOpened: increment(1) }, { merge: true });
+                const snap = await getDoc(statsRef);
+                checkAchievements(snap.data().gamesOpened);
+            } catch(e) { console.error(e); }
+        }
+
+        function checkAchievements(count) {
+            const milestones = [1, 10, 50, 100];
+            if (milestones.includes(count)) {
+                window.app.playSound('trophy');
+                window.app.showPS4Notification('trophy', 'Trophy Earned!', `${count} Games Played`);
+            }
+        }
+
+        window.toggleAuthModal = () => {
+            const modal = document.getElementById('auth-modal');
+            modal.classList.toggle('hidden');
+            modal.classList.toggle('flex');
+            
+            const grid = document.getElementById('avatar-grid');
+            grid.innerHTML = '';
+            
+            AVATARS.forEach(url => {
+                const img = document.createElement('img');
+                img.src = url;
+                img.className = "w-16 h-16 rounded-full cursor-pointer hover:scale-110 transition border-4 border-transparent hover:border-blue-500 box-content opacity-70 hover:opacity-100 object-cover";
+                img.onerror = () => { img.style.display = 'none'; };
+                
+                img.onclick = () => {
+                    document.querySelectorAll('#avatar-grid img').forEach(i => {
+                        i.classList.remove('border-blue-500', 'opacity-100', 'scale-110');
+                        i.classList.add('opacity-70');
+                    });
+                    img.classList.remove('opacity-70');
+                    img.style.display = 'block'; 
+                    img.classList.add('border-blue-500', 'opacity-100', 'scale-110');
+                    document.getElementById('selected-avatar').value = url;
+                    document.getElementById('avatar-status').innerText = "Avatar Selected!";
+                    window.app.playSound('click');
+                    
+                    if(user) {
+                         updateProfile(user, { photoURL: url });
+                         setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'profiles', user.uid), { avatar: url }, { merge: true });
+                    }
+                };
+                grid.appendChild(img);
+            });
+        };
+
+        window.toggleAbout = () => {
+            const modal = document.getElementById('about-modal');
+            modal.classList.toggle('hidden');
+            modal.classList.toggle('flex');
+        }
+
+        window.handleAuth = async (isSignup) => {
+            const usernameInput = document.getElementById('auth-username').value.trim();
+            const pass = document.getElementById('auth-pass').value;
+            const avatar = document.getElementById('selected-avatar').value;
+            const errorEl = document.getElementById('auth-error');
+            
+            if (isSignup) {
+                const nameRegex = /^[a-zA-Z0-9]+$/;
+                if (!nameRegex.test(usernameInput)) {
+                    errorEl.innerText = "Only letters and numbers allowed. No spaces/symbols.";
+                    return;
+                }
+                
+                const blockedWords = ['admin', 'mod', 'staff', 'root', 'sys', 'system', 'nigger', 'nigga', 'faggot', 'retard', 'cunt', 'fuck', 'shit', 'bitch', 'asshole', 'whore', 'slut', 'dick', 'cock', 'pussy'];
+                const lowerName = usernameInput.toLowerCase();
+                for (const word of blockedWords) {
+                    if (lowerName.includes(word)) {
+                        errorEl.innerText = "Username contains forbidden words.";
+                        return;
+                    }
+                }
+            }
+
+            if (usernameInput.length < 3) { errorEl.innerText = "Username too short."; return; }
+            const cleanUser = usernameInput.replace(/\s+/g, '').toLowerCase();
+            const email = `${cleanUser}@kaidens.arcade`;
+
+            try {
+                if (isSignup) {
+                    if(!avatar) { errorEl.innerText = "Please select an avatar (Mandatory)."; return; }
+                    const cred = await createUserWithEmailAndPassword(auth, email, pass);
+                    await updateProfile(cred.user, { displayName: usernameInput });
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'profiles', cred.user.uid), { 
+                        username: usernameInput, 
+                        usernameLower: usernameInput.toLowerCase(), 
+                        avatar: avatar,
+                        gamesOpened: 0,
+                        status: "Online",
+                        lastSeen: serverTimestamp()
+                    }, { merge: true });
+                } else {
+                    await signInWithEmailAndPassword(auth, email, pass);
+                }
+                toggleAuthModal();
+                errorEl.innerText = '';
+                if(window.app.state === 'settings') window.app.renderSettings();
+            } catch (e) { 
+               errorEl.innerText = e.message; 
+            }
+        };
+        
+        window.performUserSearch = async () => {
+            const term = document.getElementById('social-search-input').value.trim().toLowerCase();
+            const resContainer = document.getElementById('social-search-results');
+            const viewHeader = document.getElementById('search-view-header');
+            
+            if (!term) {
+                viewHeader.innerText = "Suggested Players";
+                resContainer.innerHTML = '<div class="text-gray-500 flex items-center gap-2"><i class="fas fa-circle-notch fa-spin"></i> Refreshing discovery...</div>';
+                try {
+                    const q = query(collection(db, 'artifacts', appId, 'public', 'data', 'profiles'), orderBy('lastSeen', 'desc'), limit(15));
+                    const snap = await getDocs(q);
+                    renderSearchResults(snap, resContainer);
+                } catch(e) { resContainer.innerHTML = ""; }
+                return;
+            }
+
+            viewHeader.innerText = `Search results for "${term}"`;
+            resContainer.innerHTML = '<div class="text-gray-500">Scanning network...</div>';
+
+            try {
+                const q = query(collection(db, 'artifacts', appId, 'public', 'data', 'profiles'), limit(100));
+                const snap = await getDocs(q);
+                
+                const matches = [];
+                snap.forEach(d => {
+                    if (user && d.id === user.uid) return;
+                    const data = d.data();
+                    const name = data.username ? data.username.toLowerCase() : "";
+                    if (name.includes(term)) {
+                        matches.push({ id: d.id, ...data });
+                    }
+                });
+
+                resContainer.innerHTML = '';
+                if(matches.length === 0) {
+                    resContainer.innerHTML = '<div class="text-gray-500 italic p-4 text-center">No players found matching that name.</div>';
+                } else {
+                    matches.sort((a,b) => a.username.length - b.username.length);
+                    matches.forEach(data => {
+                        const lastSeen = data.lastSeen ? data.lastSeen.toMillis() : 0;
+                        const isOnline = (Date.now() - lastSeen) < 120000;
+                        const displayStatus = isOnline ? (data.status || "Online") : "Offline";
+                        const statusColor = isOnline ? "text-blue-400" : "text-gray-500";
+
+                        resContainer.innerHTML += `
+                            <div class="bg-white/5 border border-white/5 p-4 rounded-xl flex justify-between items-center mb-2 hover:bg-white/10 transition group">
+                                <div class="flex items-center gap-4 cursor-pointer" onclick="window.showUserProfile('${data.id}')">
+                                    <img src="${data.avatar || AVATARS[0]}" class="w-12 h-12 rounded-full border-2 border-white/10 group-hover:border-blue-500 transition">
+                                    <div>
+                                        <div class="font-bold text-lg text-white">${data.username}</div>
+                                        <div class="text-[10px] ${statusColor} font-bold uppercase tracking-widest">${displayStatus}</div>
+                                    </div>
+                                </div>
+                                <button onclick="window.app.sendFriendRequest('${data.id}')" class="bg-blue-600 hover:bg-blue-500 px-6 py-2 rounded-full font-bold uppercase tracking-wider text-xs transition shadow-lg">Add Friend</button>
+                            </div>
+                        `;
+                    });
+                }
+            } catch(e) { 
+                console.error(e); 
+                resContainer.innerHTML = '<div class="text-red-500 text-xs">Error searching. Try again.</div>';
+            }
+        };
+
+        function renderSearchResults(snap, container) {
+            container.innerHTML = '';
+            if(snap.empty) {
+                container.innerHTML = '<div class="text-gray-500">No active players found.</div>';
+                return;
+            }
+            snap.forEach(d => {
+                const data = d.data();
+                if(user && d.id === user.uid) return;
+                
+                const lastSeen = data.lastSeen ? data.lastSeen.toMillis() : 0;
+                const isOnline = (Date.now() - lastSeen) < 120000;
+                const displayStatus = isOnline ? (data.status || "Online") : "Offline";
+                const statusColor = isOnline ? "text-blue-400" : "text-gray-500";
+
+                container.innerHTML += `
+                    <div class="bg-white/5 border border-white/5 p-4 rounded-xl flex justify-between items-center mb-2 hover:bg-white/10 transition group">
+                        <div class="flex items-center gap-4 cursor-pointer" onclick="window.showUserProfile('${d.id}')">
+                            <img src="${data.avatar || AVATARS[0]}" class="w-12 h-12 rounded-full border-2 border-white/10 group-hover:border-blue-500 transition">
+                            <div>
+                                <div class="font-bold text-lg text-white">${data.username}</div>
+                                <div class="text-[10px] ${statusColor} font-bold uppercase tracking-widest">${displayStatus}</div>
+                            </div>
+                        </div>
+                        <button onclick="window.app.sendFriendRequest('${d.id}')" class="bg-blue-600 hover:bg-blue-500 px-6 py-2 rounded-full font-bold uppercase tracking-wider text-xs transition shadow-lg">Add Friend</button>
+                    </div>
+                `;
+            });
+        }
+
+        window.showUserProfile = async (uid) => {
+            const modal = document.getElementById('profile-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('profile-content').innerHTML = '<div class="flex items-center justify-center h-full"><i class="fas fa-spinner fa-spin text-4xl text-blue-500"></i></div>';
+            
+            try {
+                const snap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'profiles', uid));
+                if(!snap.exists()) return;
+                const data = snap.data();
+                
+                const lastSeenTime = data.lastSeen ? data.lastSeen.toMillis() : 0;
+                const isOnline = (Date.now() - lastSeenTime) < 120000;
+                const status = isOnline ? (data.status || 'Online') : 'Offline';
+                const statusColor = isOnline ? 'text-blue-400' : 'text-gray-500';
+                const statusIcon = isOnline ? 'fa-circle' : 'fa-moon';
+                const gamesCount = data.gamesOpened || 0;
+                const level = Math.floor(gamesCount / 10) + 1;
+                const progress = (gamesCount % 10) * 10; 
+
+                const trophyLevel = Math.floor(gamesCount / 5); 
+                
+                document.getElementById('profile-content').innerHTML = `
+                    <div class="relative h-full flex flex-col bg-[#121212] text-white">
+                        <!-- Hero Header -->
+                        <div class="h-64 w-full relative overflow-hidden bg-black">
+                            <div class="absolute inset-0 bg-gradient-to-r from-blue-900 to-black opacity-80"></div>
+                            <img src="${data.avatar || AVATARS[0]}" class="absolute inset-0 w-full h-full object-cover opacity-30 blur-xl">
+                            <button onclick="document.getElementById('profile-modal').classList.add('hidden'); document.getElementById('profile-modal').classList.remove('flex')" class="absolute top-8 right-8 text-white/50 hover:text-white z-20 text-xl font-bold bg-black/40 px-4 py-2 rounded-full backdrop-blur-md transition">CLOSE (ESC)</button>
+                        </div>
+
+                        <!-- User Info Section -->
+                        <div class="px-16 -mt-20 relative z-10 flex items-end gap-8 mb-8">
+                            <div class="relative">
+                                <img src="${data.avatar || AVATARS[0]}" class="w-40 h-40 rounded-full border-4 border-[#121212] shadow-2xl object-cover bg-[#222]">
+                                <div class="absolute bottom-2 right-2 w-8 h-8 bg-[#121212] rounded-full flex items-center justify-center">
+                                    <div class="w-5 h-5 ${isOnline ? 'bg-blue-500' : 'bg-gray-500'} rounded-full border-2 border-[#121212]"></div>
+                                </div>
+                            </div>
+                            <div class="pb-2 flex-1">
+                                <h2 class="text-5xl font-thin tracking-tight mb-1">${data.username}</h2>
+                                <div class="flex items-center gap-4 text-sm font-bold tracking-widest uppercase">
+                                    <span class="${statusColor} flex items-center gap-2"><i class="fas ${statusIcon} text-[10px]"></i> ${status}</span>
+                                    <span class="text-gray-600">•</span>
+                                    <span class="text-yellow-500 flex items-center gap-2"><i class="fas fa-star text-[10px]"></i> Level ${level}</span>
+                                </div>
+                            </div>
+                            <div class="pb-4 flex gap-4">
+                                <button class="bg-white text-black px-8 py-3 rounded-full font-bold text-sm hover:scale-105 transition shadow-lg uppercase tracking-wide">Message</button>
+                                <button class="bg-white/10 text-white border border-white/20 px-4 py-3 rounded-full font-bold text-sm hover:bg-white/20 transition"><i class="fas fa-ellipsis-h"></i></button>
+                            </div>
+                        </div>
+
+                        <!-- Dashboard Grid -->
+                        <div class="flex-1 px-16 pb-16 overflow-y-auto custom-scroll">
+                            <div class="grid grid-cols-3 gap-8">
+                                <!-- Overview Column -->
+                                <div class="col-span-2 space-y-8">
+                                    
+                                    <!-- Recent Activity Mockup -->
+                                    <div>
+                                        <h3 class="text-lg font-light text-gray-400 mb-4 border-b border-white/10 pb-2">Recent Activity</h3>
+                                        <div class="bg-[#1a1a1a] rounded-xl p-6 border border-white/5 flex gap-6 items-center hover:bg-[#222] transition group cursor-pointer">
+                                            <div class="w-32 h-20 bg-blue-900 rounded-lg overflow-hidden relative shadow-lg">
+                                                <div class="absolute inset-0 flex items-center justify-center font-bold text-white/20 text-3xl"><i class="fas fa-gamepad"></i></div>
+                                                ${data.status && data.status.startsWith('Playing') ? `<div class="absolute inset-0 bg-blue-600/20"></div>` : ''}
+                                            </div>
+                                            <div class="flex-1">
+                                                <div class="text-xl font-bold text-white mb-1">${data.status && data.status.startsWith('Playing') ? data.status.replace('Playing ', '') : 'Arcade System'}</div>
+                                                <div class="text-sm text-gray-400">${data.status && data.status.startsWith('Playing') ? 'Currently Playing' : 'Last played recently'}</div>
+                                                <div class="mt-3 flex items-center gap-2 text-xs font-bold text-gray-500 uppercase tracking-wider">
+                                                    <i class="fas fa-trophy text-yellow-600"></i> ${Math.floor(gamesCount * 0.5)}% Progress
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Stats -->
+                                    <div class="grid grid-cols-2 gap-4">
+                                        <div class="bg-[#1a1a1a] p-6 rounded-xl border border-white/5">
+                                            <div class="text-3xl font-light text-white mb-1">${gamesCount}</div>
+                                            <div class="text-xs text-gray-500 font-bold uppercase tracking-widest">Games Played</div>
+                                        </div>
+                                        <div class="bg-[#1a1a1a] p-6 rounded-xl border border-white/5">
+                                            <div class="text-3xl font-light text-white mb-1">${trophyLevel}</div>
+                                            <div class="text-xs text-gray-500 font-bold uppercase tracking-widest">Total Trophies</div>
+                                        </div>
+                                    </div>
+
+                                </div>
+
+                                <!-- Right Column: Trophies & Level -->
+                                <div class="space-y-8">
+                                    <!-- Level Card -->
+                                    <div class="bg-gradient-to-br from-[#222] to-[#1a1a1a] p-6 rounded-xl border border-white/5 shadow-lg relative overflow-hidden">
+                                        <div class="absolute top-0 right-0 p-4 opacity-10 text-6xl text-yellow-500"><i class="fas fa-crown"></i></div>
+                                        <div class="flex justify-between items-end mb-2 relative z-10">
+                                            <div class="text-4xl font-bold text-yellow-500">${level}</div>
+                                            <div class="text-xs text-gray-400 font-bold uppercase">Level Progress</div>
+                                        </div>
+                                        <div class="w-full bg-black/50 h-2 rounded-full overflow-hidden relative z-10">
+                                            <div class="bg-yellow-500 h-full" style="width: ${progress}%"></div>
+                                        </div>
+                                        <div class="text-right text-[10px] text-gray-500 mt-2 font-mono">${progress}/100 XP</div>
+                                    </div>
+
+                                    <!-- About -->
+                                    <div>
+                                        <h3 class="text-lg font-light text-gray-400 mb-4 border-b border-white/10 pb-2">About</h3>
+                                        <div class="bg-[#1a1a1a] p-6 rounded-xl border border-white/5">
+                                            <p class="text-gray-300 text-sm leading-relaxed italic">"Welcome to my arcade profile."</p>
+                                            <div class="mt-4 pt-4 border-t border-white/5 flex justify-between text-xs text-gray-500">
+                                                <span>Language</span>
+                                                <span class="text-white">English</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } catch(e) { console.error(e); }
+        };
+
+        window.toggleCloakModal = () => {
+            const modal = document.getElementById('cloak-modal');
+            if (modal.classList.contains('hidden')) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                renderCloakOptions();
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        };
+
+        window.renderCloakOptions = () => {
+            const grid = document.getElementById('cloak-grid');
+            grid.innerHTML = '';
+            CLOAK_PRESETS.forEach(p => {
+                const btn = document.createElement('div');
+                btn.className = "flex flex-col items-center gap-2 p-3 hover:bg-white/10 rounded cursor-pointer transition";
+                btn.onclick = () => window.applyCloak(p.name, p.icon);
+                btn.innerHTML = `
+                    <img src="${p.icon}" class="w-12 h-12 object-contain">
+                    <span class="text-xs text-gray-300 text-center">${p.name}</span>
+                `;
+                grid.appendChild(btn);
+            });
+        };
+
+        window.applyCloak = (name, icon) => {
+            document.title = name;
+            let link = document.querySelector("link[rel~='icon']");
+            if (!link) {
+                link = document.createElement('link');
+                link.rel = 'icon';
+                document.head.appendChild(link);
+            }
+            link.href = icon;
+            toggleCloakModal();
+        };
+        
+        window.showNotification = (msg) => {
+            console.log(msg);
+        }
+
+        window.onload = () => window.app.init();
+    </script>
+
+    <style>
+        body { font-family: 'Sarabun', sans-serif; overflow: hidden; user-select: none; background-color: #000; color: white; cursor: default; }
+
+        #bg-layer {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(115deg, #020024 0%, #090979 35%, #00d4ff 100%);
+            background-size: 200% 200%; z-index: -2;
+            animation: gradientMove 20s ease infinite;
+        }
+
+        #bg-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: radial-gradient(circle at 80% 20%, rgba(255,255,255,0.05) 0%, rgba(0,0,0,0.8) 100%);
+            z-index: -1;
+        }
+
+        @keyframes gradientMove { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+
+        .tile-container-wrapper { perspective: 1200px; width: 100%; display: flex; align-items: center; justify-content: flex-start; overflow: visible; padding-left: 0; margin-top: 50px; }
+        
+        .tile-row { display: flex; align-items: center; height: 400px; transform-style: preserve-3d; transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); min-width: 100%; width: max-content; }
+
+        .tile {
+            width: 220px; height: 220px; margin: 0 10px; background: rgba(20,20,20,0.8); border-radius: 8px; flex-shrink: 0;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            transition: all 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); position: relative; transform-origin: center center;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.05); backdrop-filter: blur(10px);
+        }
+        
+        .tile.active { background: rgba(30,30,30,0.95); box-shadow: 0 25px 50px rgba(0,0,0,0.7), 0 0 0 2px rgba(255,255,255,0.8); z-index: 50; }
+        .tile img { width: 100%; height: 100%; object-fit: cover; border-radius: 6px; }
+        .tile-reflection { position: absolute; bottom: -230px; left: 0; right: 0; height: 100%; background: inherit; transform: scaleY(-1); opacity: 0.15; mask-image: linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,1) 40%, rgba(0,0,0,0) 100%); border-radius: 8px; pointer-events: none; }
+        .tile-label-container { position: absolute; bottom: -80px; left: 50%; transform: translateX(-50%); width: 350px; text-align: center; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+        .tile.active .tile-label-container { opacity: 1; }
+        .tile-label { font-size: 2.2rem; font-weight: 300; text-shadow: 0 4px 10px rgba(0,0,0,0.9); white-space: nowrap; letter-spacing: -1px; }
+        .tile-status { font-size: 0.8rem; color: #aaa; text-transform: uppercase; letter-spacing: 2px; margin-top: 5px; font-weight: 700; }
+
+        .app-screen {
+            position: fixed; inset: 0; z-index: 40; flex-direction: column; background: #0a0a0a;
+            opacity: 0; pointer-events: none; transition: opacity 0.3s ease; display: flex;
+        }
+        .app-screen.visible { opacity: 1; pointer-events: auto; }
+
+        .store-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 24px; }
+        
+        .settings-item { padding: 30px; border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; justify-content: space-between; cursor: pointer; transition: background 0.2s; font-size: 1.2rem; font-weight: 300; }
+        .settings-item:hover, .settings-item.focused { background: white; color: black; }
+        
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.4); }
+
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="h-screen w-screen overflow-hidden bg-black">
+
+    <div id="bg-layer"></div>
+    <div id="bg-overlay"></div>
+
+    <div id="notification-area" class="fixed top-10 right-0 z-[200] flex flex-col gap-2 pointer-events-none pr-10"></div>
+
+    <div id="banned-screen" class="fixed inset-0 z-[999] bg-black hidden flex flex-col items-center justify-center p-12 text-center pointer-events-auto">
+        <i class="fas fa-ban text-red-600 text-9xl mb-8 animate-pulse"></i>
+        <h1 class="text-6xl font-black text-white mb-4 uppercase tracking-tighter">Account Suspended</h1>
+        <p class="text-xl text-gray-400 max-w-2xl font-light">Your account has been permanently banned from the Kaiden's Arcade network due to a violation of our terms of service.</p>
+        <div class="mt-12 text-xs text-gray-600 font-mono">CODE: USER_PERMA_BAN</div>
+    </div>
+
+    <div id="boot-screen" class="fixed inset-0 z-[100] bg-black flex items-center justify-center transition-opacity duration-1000">
+        <i class="fas fa-gamepad text-white text-9xl animate-pulse"></i>
+    </div>
+
+     <div id="login-screen" class="fixed inset-0 z-50 bg-[#0000aa] hidden flex flex-col items-center justify-center transition-opacity duration-500" onclick="window.app.unlockAudio()">
+        <div class="text-white text-center">
+            <h2 class="text-3xl font-light mb-10">Welcome Back to Kaiden's Arcade</h2>
+            <p class="text-sm mb-4 opacity-70">Press the button below to start.</p>
+            <div onclick="window.toggleAuthModal()" class="group cursor-pointer flex flex-col items-center gap-4">
+                <img id="login-avatar" src="https://acidmods.com/forum/proxy.php?request=http%3A%2F%2Fstatic-resource.np.community.playstation.net%2Favatar_m%2FWWS_J%2FJ0003_m.png&hash=e1ebb6e706c128eb45589cc83875a61ce5d95ea6" class="w-32 h-32 rounded-full border-4 border-transparent group-hover:border-white transition shadow-lg">
+                <div id="login-name" class="text-2xl font-light">New User</div>
+            </div>
+        </div>
+        <div class="absolute bottom-10 text-white opacity-50 text-sm">
+            Press X (Click) to Enter
+        </div>
+    </div>
+    <div id="main-ui" class="absolute inset-0 flex flex-col transition-opacity duration-300 hidden opacity-0">
+        <div class="h-32 flex items-center justify-between px-16 text-sm font-light tracking-wide text-gray-300 z-20">
+            <div class="flex items-center space-x-12">
+                <div id="auth-trigger" class="flex items-center space-x-4 cursor-pointer hover:text-white transition group" onclick="toggleAuthModal()">
+                    <div class="relative">
+                        <img id="nav-avatar-img" src="https://placehold.co/40" class="w-12 h-12 rounded-full border-2 border-gray-600 group-hover:border-white transition object-cover">
+                        <div class="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full border-2 border-black"></div>
+                    </div>
+                    <div>
+                        <div id="user-name" class="font-bold text-xl tracking-tight">Guest</div>
+                        <div id="user-level" class="text-xs text-yellow-500 hidden font-bold uppercase tracking-wider"><i class="fas fa-star"></i> <span id="game-count">0</span> Played</div>
+                    </div>
+                </div>
+                <div class="h-10 w-[1px] bg-white/10"></div>
+                <div class="flex gap-8 text-lg text-gray-400">
+                    <i class="fas fa-search hover:text-white transition cursor-pointer"></i>
+                    <i class="fas fa-cog hover:text-white transition cursor-pointer" onclick="window.app.openApp('settings-screen')"></i>
+                </div>
+            </div>
+            <div class="flex items-center space-x-8 text-2xl font-thin tracking-widest opacity-80">
+                <span id="clock">12:00</span>
+                <i class="fas fa-wifi text-xl"></i>
+            </div>
+        </div>
+
+        <div class="flex-1 relative z-10 tile-container-wrapper">
+            <div id="home-row" class="tile-row"></div>
+        </div>
+
+        <div class="h-48 px-20 pb-16 flex flex-col justify-end z-10 bg-gradient-to-t from-black via-black/80 to-transparent">
+            <div id="shelf-content" class="mb-6 pl-6 border-l-[6px] border-blue-600">
+                <h1 id="shelf-title" class="text-6xl font-thin mb-1 tracking-tighter text-white">Kaiden's Arcade</h1>
+                <div class="flex items-center gap-4 text-base text-gray-300">
+                    <span class="bg-blue-600 text-[10px] px-2 py-0.5 rounded font-bold tracking-widest text-white shadow">SYSTEM</span>
+                    <span id="shelf-desc" class="uppercase tracking-widest font-bold text-xs text-gray-400">Console Interface</span>
+                </div>
+            </div>
+            <div class="flex gap-10 text-sm text-gray-500 font-bold pl-6 uppercase tracking-widest">
+                <span class="flex items-center gap-2"><div class="w-5 h-5 bg-white rounded-full flex items-center justify-center text-black shadow text-[10px] font-black">X</div> Select</span>
+                <span class="flex items-center gap-2"><i class="fas fa-arrows-alt-h text-white/50 border border-white/20 rounded-full p-1 text-[10px]"></i> Scroll</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="profile-modal" class="fixed inset-0 z-50 bg-[#121212] hidden flex-col w-full h-full overflow-hidden">
+        <div id="profile-content" class="w-full h-full"></div>
+    </div>
+
+    <div id="create-party-modal" class="fixed inset-0 z-50 bg-black/90 hidden items-center justify-center backdrop-blur-md">
+        <div class="bg-[#1a1a1a] w-96 p-8 rounded-xl shadow-2xl border border-white/10 flex flex-col">
+            <h2 class="text-2xl font-light mb-6">Create Group</h2>
+            <input id="party-name-input" type="text" placeholder="Group Name" class="w-full bg-black/50 border border-gray-700 rounded-lg p-3 text-white mb-4 focus:border-blue-500 outline-none">
+            <div class="flex items-center gap-3 mb-6">
+                <input id="party-private-check" type="checkbox" class="w-5 h-5 rounded border-gray-600">
+                <label for="party-private-check" class="text-sm text-gray-300">Private (Invite Only)</label>
+            </div>
+            <div class="flex gap-4">
+                <button onclick="window.app.confirmCreateParty()" class="flex-1 bg-blue-600 hover:bg-blue-500 py-2 rounded font-bold">Create</button>
+                <button onclick="window.app.hideCreateParty()" class="flex-1 bg-gray-700 hover:bg-gray-600 py-2 rounded font-bold">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="invite-modal" class="fixed inset-0 z-50 bg-black/90 hidden items-center justify-center backdrop-blur-md">
+        <div class="bg-[#1a1a1a] w-96 p-8 rounded-xl shadow-2xl border border-white/10 flex flex-col max-h-[500px]">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-light">Invite Friends</h2>
+                <button onclick="document.getElementById('invite-modal').classList.add('hidden'); document.getElementById('invite-modal').classList.remove('flex')" class="text-gray-500 hover:text-white">X</button>
+            </div>
+            <div id="invite-friends-list" class="flex-1 overflow-y-auto space-y-2 custom-scroll"></div>
+        </div>
+    </div>
+
+    <div id="auth-modal" class="fixed inset-0 z-[60] bg-black/90 hidden items-center justify-center backdrop-blur-md">
+        <div class="bg-[#1a1a1a] w-[600px] p-8 rounded-xl shadow-2xl border border-white/10 flex flex-col relative">
+            <h2 class="text-3xl font-light mb-6">Account</h2>
+            <div class="space-y-4 mb-6">
+                <div class="flex justify-between items-end">
+                    <label class="text-xs text-gray-500 uppercase">Avatar (Local & Online)</label>
+                    <div id="avatar-status" class="text-xs text-blue-400 h-4 font-bold"></div>
+                </div>
+                <div class="bg-black/30 p-2 rounded-lg border border-white/5">
+                    <div id="avatar-grid" class="flex gap-3 overflow-x-auto pb-2 custom-scroll h-24 items-center"></div>
+                </div>
+                <input type="hidden" id="selected-avatar">
+                <input id="auth-username" type="text" placeholder="Username" class="w-full bg-black/50 border border-gray-700 rounded-lg p-3 text-white focus:border-blue-500 outline-none transition">
+                <input id="auth-pass" type="password" placeholder="Password" class="w-full bg-black/50 border border-gray-700 rounded-lg p-3 text-white focus:border-blue-500 outline-none transition">
+                <div id="auth-error" class="text-red-500 text-xs h-4"></div>
+            </div>
+            <div class="flex gap-4">
+                <button onclick="handleAuth(false)" class="flex-1 bg-white text-black hover:bg-gray-200 py-3 rounded-lg font-bold transition">Login</button>
+                <button onclick="handleAuth(true)" class="flex-1 bg-gray-700 hover:bg-gray-600 py-3 rounded-lg font-bold transition">Join / Save</button>
+            </div>
+            <button onclick="toggleAuthModal()" class="absolute top-6 right-6 text-gray-500 hover:text-white"><i class="fas fa-times text-2xl"></i></button>
+        </div>
+    </div>
+
+    <div id="about-modal" class="fixed inset-0 z-50 bg-black/95 hidden items-center justify-center backdrop-blur-md">
+        <div class="max-w-md text-center">
+            <h1 class="text-6xl font-thin mb-4 text-blue-400">Kaiden's Arcade</h1>
+            <p class="text-xl text-gray-300 mb-8 font-light">email us at bothersomegames@gmail.com</p>
+            <button onclick="toggleAbout()" class="bg-white text-black px-8 py-2 rounded-full font-bold hover:scale-105 transition">Close</button>
+        </div>
+    </div>
+
+    <div id="cloak-modal" class="fixed inset-0 z-50 bg-black/90 hidden items-center justify-center backdrop-blur-md">
+        <div class="bg-[#1a1a1a] w-[800px] h-[600px] p-8 rounded-xl shadow-2xl border border-white/10 flex flex-col relative">
+            <h2 class="text-3xl font-light mb-6">Tab Cloaker</h2>
+            <div id="cloak-grid" class="flex-1 overflow-y-auto grid grid-cols-4 gap-4 p-2 custom-scroll"></div>
+            <button onclick="toggleCloakModal()" class="mt-6 self-end text-gray-500 hover:text-white">Close</button>
+        </div>
+    </div>
+
+    <div id="store-screen" class="app-screen bg-gradient-to-tr from-[#001d3d] to-[#004e92]">
+        <div class="h-24 px-10 flex items-center justify-between bg-black/20 backdrop-blur-lg border-b border-white/5 z-10 shadow-lg">
+            <div class="flex items-center gap-4">
+                <i class="fas fa-shopping-bag text-4xl text-white drop-shadow-md"></i>
+                <h1 class="text-3xl font-light tracking-wide text-white">Game Store</h1>
+            </div>
+            <button onclick="app.closeApp('store-screen')" class="text-gray-300 hover:text-white text-sm font-bold uppercase tracking-wider bg-white/10 px-4 py-2 rounded-full">Close (ESC)</button>
+        </div>
+        <div class="flex-1 flex overflow-hidden">
+            <div class="w-72 bg-black/20 backdrop-blur-sm border-r border-white/5 p-6 flex flex-col gap-8 z-10">
+                <div>
+                    <label class="text-xs font-bold text-blue-200 uppercase mb-3 block tracking-widest">Search</label>
+                    <div class="relative group">
+                        <input id="store-search-input" type="text" placeholder="Search..." class="w-full bg-black/40 border border-white/10 focus:border-white/50 rounded-full py-2 pl-10 text-sm text-white outline-none transition">
+                        <i class="fas fa-search absolute left-3.5 top-2.5 text-gray-400 group-focus-within:text-white"></i>
+                    </div>
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-blue-200 uppercase mb-3 block tracking-widest">Browse</label>
+                    <div id="genre-list" class="space-y-1 overflow-y-auto max-h-[60vh] pr-2 custom-scroll"></div>
+                </div>
+            </div>
+            <div class="flex-1 overflow-y-auto relative custom-scroll pb-20">
+                <div id="store-hero" class="w-full p-8 hidden animate-fade-in"></div>
+                <div class="px-8 pb-4">
+                     <h2 class="text-2xl font-light text-white mb-6 border-b border-white/10 pb-2">All Games</h2>
+                     <div id="store-grid" class="store-grid"></div>
+                </div>
+                <div id="store-loader" class="absolute inset-0 flex items-center justify-center"><i class="fas fa-circle-notch fa-spin text-5xl text-white"></i></div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="cinema-screen" class="app-screen bg-[#141414] text-white">
+        <div class="fixed top-0 left-0 right-0 h-16 bg-gradient-to-b from-black/80 to-transparent z-50 flex items-center justify-between px-10">
+            <div class="flex items-center gap-8">
+                <h1 class="text-red-600 text-3xl font-bold tracking-tight font-['Bebas_Neue'] drop-shadow-lg">KAIDEN'S CINEMA</h1>
+                <div class="relative group">
+                    <input id="cinema-search-input" type="text" placeholder="Search movies & TV..." class="bg-black/50 border border-white/20 rounded-full py-1.5 px-4 pl-10 text-sm w-64 focus:w-80 focus:border-white transition-all outline-none text-white placeholder-gray-400">
+                    <i class="fas fa-search absolute left-3.5 top-2.5 text-gray-400 text-xs pointer-events-none"></i>
+                </div>
+            </div>
+            <button onclick="app.closeApp('cinema-screen')" class="text-gray-300 hover:text-white font-bold bg-white/10 px-4 py-1 rounded">EXIT</button>
+        </div>
+        <div class="flex-1 overflow-y-auto custom-scroll relative">
+            <div id="cinema-hero" class="w-full h-[70vh] bg-cover bg-center relative flex items-center pl-10">
+                <div class="absolute inset-0 bg-gradient-to-t from-[#141414] via-transparent to-black/30"></div>
+                <div class="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 to-transparent"></div>
+                <div class="relative z-10 max-w-2xl mt-20">
+                    <h1 id="cinema-hero-title" class="text-6xl font-black mb-4 drop-shadow-lg leading-none">Loading...</h1>
+                    <p id="cinema-hero-desc" class="text-lg text-gray-200 mb-8 line-clamp-3 drop-shadow-md font-medium"></p>
+                    <div class="flex gap-4">
+                        <button id="cinema-hero-btn" class="bg-white text-black px-8 py-2 rounded font-bold hover:bg-gray-200 flex items-center gap-2 text-xl" style="display:none;"><i class="fas fa-play"></i> Play</button>
+                    </div>
+                </div>
+            </div>
+            <div id="cinema-content" class="pb-20 -mt-20 relative z-20">
+                <div id="cinema-rows"></div>
+            </div>
+        </div>
+        <div id="cinema-modal" class="fixed inset-0 z-[60] bg-black/80 hidden flex items-center justify-center p-8 backdrop-blur-sm">
+            <div class="bg-[#181818] w-full max-w-4xl rounded-lg overflow-hidden shadow-2xl relative flex flex-col max-h-[90vh]">
+                <button onclick="app.closeCinemaModal()" class="absolute top-4 right-4 z-20 bg-[#181818] rounded-full w-8 h-8 flex items-center justify-center hover:bg-white hover:text-black transition"><i class="fas fa-times"></i></button>
+                <div class="relative h-96 shrink-0">
+                    <img id="cinema-modal-backdrop" src="" class="w-full h-full object-cover opacity-60">
+                    <div class="absolute inset-0 bg-gradient-to-t from-[#181818] via-transparent to-transparent"></div>
+                    <div class="absolute bottom-8 left-8">
+                        <h2 id="cinema-modal-title" class="text-5xl font-bold mb-4 drop-shadow-lg"></h2>
+                        <div class="flex gap-3">
+                             <button id="cinema-play-btn" class="bg-red-600 text-white px-8 py-2 rounded font-bold hover:bg-red-700 flex items-center gap-2"><i class="fas fa-play"></i> Watch Now</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="p-8 overflow-y-auto custom-scroll flex gap-8">
+                    <div class="flex-1">
+                        <p id="cinema-modal-desc" class="text-gray-300 leading-relaxed mb-6"></p>
+                    </div>
+                    <div class="w-72 shrink-0 bg-[#2f2f2f] p-4 rounded-lg hidden" id="cinema-tv-controls">
+                        <h3 class="text-gray-400 font-bold mb-2 uppercase text-xs tracking-wider">Configuration</h3>
+                        <div class="mb-4">
+                            <label class="block text-xs text-gray-500 mb-1">Season</label>
+                            <select id="cinema-season-selector" class="w-full bg-[#141414] border border-gray-600 rounded p-2 text-white outline-none focus:border-red-600"></select>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-gray-500 mb-1">Episode</label>
+                            <select id="cinema-episode-selector" class="w-full bg-[#141414] border border-gray-600 rounded p-2 text-white outline-none focus:border-red-600"></select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="settings-screen" class="app-screen bg-[#0b0b0b]">
+        <div class="h-40 px-24 flex items-end pb-10 border-b border-white/5">
+            <h1 class="text-5xl font-thin tracking-tight">System Settings</h1>
+        </div>
+        <div id="settings-list" class="flex-1 overflow-y-auto p-24 max-w-5xl"></div>
+        <div class="h-24 px-24 flex items-center text-sm text-gray-500 font-bold bg-black/40">
+            <span class="flex items-center gap-2 mr-8"><div class="border border-gray-600 rounded px-1.5 py-0.5 text-xs text-gray-300">ESC</div> Back</span>
+        </div>
+    </div>
+
+    <div id="social-screen" class="app-screen bg-gradient-to-br from-[#000428] to-[#004e92]">
+        <div class="flex h-full backdrop-blur-sm bg-black/30">
+            <div class="w-80 bg-black/40 border-r border-white/10 flex flex-col backdrop-blur-md">
+                <div class="p-8 border-b border-white/10">
+                    <h2 class="text-2xl font-light text-white flex items-center gap-3"><i class="fas fa-user-circle text-blue-400"></i> Social Hub</h2>
+                </div>
+                <div class="flex-1 py-4">
+                    <button onclick="app.switchSocialTab('friends')" id="tab-friends" class="social-tab w-full text-left px-8 py-4 hover:bg-white/10 transition flex items-center gap-4 text-gray-300 border-l-4 border-transparent">
+                        <i class="fas fa-user-friends text-xl w-6 text-center"></i> <span class="text-lg">Friends</span>
+                    </button>
+                    <button onclick="app.switchSocialTab('party')" id="tab-party" class="social-tab w-full text-left px-8 py-4 hover:bg-white/10 transition flex items-center gap-4 text-gray-300 border-l-4 border-transparent">
+                        <i class="fas fa-headset text-xl w-6 text-center"></i> <span class="text-lg">Groups</span>
+                    </button>
+                    <button onclick="app.switchSocialTab('search')" id="tab-search" class="social-tab w-full text-left px-8 py-4 hover:bg-white/10 transition flex items-center gap-4 text-gray-300 border-l-4 border-transparent">
+                        <i class="fas fa-search-plus text-xl w-6 text-center"></i> <span class="text-lg">Search</span>
+                    </button>
+                </div>
+                <div class="p-6 border-t border-white/10">
+                    <button onclick="app.closeApp('social-screen')" class="w-full bg-red-900/30 hover:bg-red-900/50 text-red-200 border border-red-900/50 py-3 rounded-lg font-bold transition flex items-center justify-center gap-2 text-sm">
+                        <span class="text-xs border border-red-400/50 px-1.5 rounded">ESC</span> CLOSE APP
+                    </button>
+                </div>
+            </div>
+            <div class="flex-1 flex flex-col relative bg-black/20">
+                <div id="social-friends-view" class="absolute inset-0 p-10 overflow-y-auto hidden">
+                    <h2 class="text-3xl font-light mb-8 border-b border-white/10 pb-4">Friends List</h2>
+                    <div id="friends-list" class="space-y-3"></div>
+                </div>
+                <div id="social-search-view" class="absolute inset-0 p-10 hidden">
+                    <h2 class="text-3xl font-light mb-8 border-b border-white/10 pb-4">Find Players</h2>
+                    <div class="flex gap-4 mb-8 max-w-2xl bg-black/40 p-2 rounded-full border border-white/10">
+                        <input id="social-search-input" type="text" placeholder="Start typing a name..." class="flex-1 bg-transparent px-6 text-lg text-white outline-none">
+                        <button onclick="performUserSearch()" class="bg-blue-600 hover:bg-blue-500 px-8 py-2 rounded-full font-bold uppercase tracking-wider text-sm transition shadow-lg">Refresh</button>
+                    </div>
+                    <h3 id="search-view-header" class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4">Suggested Players</h3>
+                    <div id="social-search-results" class="max-w-2xl space-y-3"></div>
+                </div>
+                <div id="social-party-view" class="absolute inset-0 hidden"></div>
+                <div id="social-chat-view" class="absolute inset-0 flex flex-col hidden bg-[#050505]">
+                    <div class="h-20 border-b border-white/10 flex items-center px-8 justify-between bg-white/5 backdrop-blur">
+                        <div class="flex items-center gap-4">
+                            <i class="fas fa-comment-dots text-2xl text-blue-400"></i>
+                            <div>
+                                <span class="text-xl font-light block" id="chat-partner-name">User</span>
+                                <span class="text-xs text-blue-400 italic opacity-0 transition-opacity" id="chat-typing-indicator">typing...</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-4">
+                             <div class="text-xs text-gray-500 uppercase tracking-widest font-bold" id="chat-read-status"></div>
+                             <button onclick="app.switchSocialTab('friends')" class="text-sm font-bold text-gray-400 hover:text-white bg-white/10 px-4 py-2 rounded-full">BACK</button>
+                        </div>
+                    </div>
+                    <div id="chat-messages" class="flex-1 overflow-y-auto p-8 space-y-4 custom-scroll"></div>
+                    <div class="h-24 border-t border-white/10 p-6 bg-black/40 flex gap-4">
+                        <input type="hidden" id="current-chat-id">
+                        <input id="chat-input" type="text" placeholder="Type a message..." class="flex-1 bg-white/10 rounded-full px-6 text-lg focus:outline-none border border-transparent focus:border-blue-500/50 transition text-white placeholder-gray-500" onkeydown="window.app.handleTyping(false); if(event.key==='Enter') app.sendChatMessage()">
+                        <button onclick="app.sendChatMessage()" class="w-12 h-12 bg-blue-600 rounded-full text-white hover:bg-blue-500 flex items-center justify-center shadow-lg transform active:scale-95 transition"><i class="fas fa-paper-plane text-xs"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="news-screen" class="app-screen bg-[#111]">
+        <div class="h-24 bg-black/50 backdrop-blur-md flex items-center justify-between px-10 border-b border-white/10 z-10 sticky top-0 shadow-xl">
+            <h1 class="text-3xl font-light tracking-tight text-white flex items-center gap-3">
+                <span class="bg-red-600 w-2 h-8 rounded-sm"></span> Arcade News
+            </h1>
+            <button onclick="app.closeApp('news-screen')" class="text-gray-400 hover:text-white font-bold bg-white/5 px-6 py-2 rounded-full border border-white/10 text-sm">CLOSE (ESC)</button>
+        </div>
+        <div id="news-feed" class="flex-1 overflow-y-auto px-4 md:px-0 py-8 custom-scroll bg-gradient-to-b from-[#111] to-[#0a0a0a]"></div>
+    </div>
+
+    <div id="trophies-screen" class="app-screen bg-[#111]">
+        <div class="h-48 bg-gradient-to-b from-blue-900/40 to-transparent flex flex-col justify-end px-20 pb-8 border-b border-white/5">
+            <div class="flex justify-between items-end">
+                <div>
+                    <h1 class="text-5xl font-light mb-2">Trophies</h1>
+                    <div class="text-gray-400">Total Games Played: <span id="trophy-total" class="text-white font-bold text-xl">0</span></div>
+                </div>
+                <div class="flex items-center gap-6">
+                    <div class="text-center"><div class="text-yellow-500 font-bold text-xl">Level <span id="trophy-level-num">1</span></div><div class="text-[10px] text-gray-500 uppercase tracking-widest">Player Level</div></div>
+                </div>
+            </div>
+            <div class="w-full bg-gray-800 h-1 mt-6 rounded-full overflow-hidden"><div id="trophy-level-bar" class="bg-yellow-500 h-full w-0 shadow-[0_0_10px_rgba(234,179,8,0.5)] transition-all duration-1000"></div></div>
+        </div>
+        <div id="trophies-list" class="flex-1 overflow-y-auto p-20 max-w-5xl mx-auto w-full space-y-4"></div>
+        <button onclick="app.closeApp('trophies-screen')" class="absolute top-6 right-6 text-gray-500 hover:text-white font-bold bg-white/5 px-4 py-2 rounded-full border border-white/10">CLOSE (ESC)</button>
+    </div>
+
+    <div id="game-overlay" class="fixed inset-0 z-[100] flex flex-col bg-black invisible opacity-0 transition-opacity duration-300">
+        <div class="h-10 bg-[#111] flex justify-between items-center px-4 select-none border-b border-[#333]">
+            <span id="active-game-name" class="font-bold text-gray-300 text-xs tracking-wide"></span>
+            <div class="flex items-center gap-3">
+                <button id="open-tab-btn" class="bg-gray-800 hover:bg-gray-700 text-gray-300 px-3 py-1 rounded text-[10px] transition flex items-center gap-2">
+                    <i class="fas fa-external-link-alt"></i> Open in New Tab
+                </button>
+                <button onclick="app.closeGame()" class="bg-red-900/40 hover:bg-red-900 text-red-200 px-3 py-1 rounded text-[10px] transition font-bold">CLOSE (ESC)</button>
+            </div>
+        </div>
+        <div class="flex-1 relative bg-black flex items-center justify-center overflow-hidden">
+             <div id="game-loading" class="absolute inset-0 flex flex-col items-center justify-center bg-black z-10 transition-opacity duration-500">
+                <div class="w-16 h-16 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mb-6"></div>
+                <span class="text-xs text-blue-400 uppercase tracking-widest font-bold">Loading...</span>
+            </div>
+            <iframe id="game-frame" class="w-full h-full border-0 focus:outline-none" allow="autoplay; fullscreen; gamepad" sandbox="allow-same-origin allow-scripts allow-forms allow-pointer-lock allow-popups allow-modals allow-top-navigation"></iframe>
+        </div>
+    </div>
+</body>
+</html>
